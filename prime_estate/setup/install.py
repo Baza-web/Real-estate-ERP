@@ -5,16 +5,35 @@ import frappe
 ROLES = {
 	"Estate Catalogue Manager": "Approves gallery media and edits project & product facts.",
 	"Creative": "Plans content. Reads the catalogue and uploads media; cannot approve or see cost data.",
+	"Sales Agent": "Holds and reserves units for customers.",
+	"Legal Officer": "Records signed agreements and deed registration.",
+	"Director": "Oversees sales, pricing and approvals across projects.",
 }
+# ERPNext roles reused as they are: Sales Manager, Projects Manager (handover), Accounts Manager (finance).
 
 
 def after_install():
 	ensure_roles()
 	ensure_settings()
+	ensure_foundation()
 
 
 def after_migrate():
 	ensure_roles()
+	ensure_foundation()
+
+
+def ensure_foundation():
+	"""Phase 1: Sri Lankan seed data, estate settings and accounting dimensions (all idempotent)."""
+	from prime_estate.sri_lanka import accounts, setup
+
+	setup.seed()
+	settings = frappe.get_single("Estate Settings")
+	if not settings.hold_hours:
+		settings.hold_hours = 48
+		settings.max_active_holds_per_user = 5
+		settings.save(ignore_permissions=True)
+	accounts.setup_dimensions()
 
 
 def ensure_roles():

@@ -1,0 +1,77 @@
+{
+ "app": "prime_estate",
+ "creation": "2026-12-03 09:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Workspace Sidebar",
+ "header_icon": "landmark",
+ "idx": 0,
+ "items": [
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "house",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Home",
+   "link_to": "Sri Lanka Setup",
+   "link_type": "Workspace",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "percent",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Tax settings",
+   "link_to": "LK Tax Setting",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "wallet",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Payroll settings",
+   "link_to": "LK Payroll Setting",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "globe",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Foreign ownership rules",
+   "link_to": "Foreign Ownership Rule",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "map-pin",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Districts",
+   "link_to": "LK District",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sri Lanka",
+ "name": "Sri Lanka Setup",
+ "owner": "Administrator",
+ "standard": 1,
+ "title": "Sri Lanka Setup"
+}

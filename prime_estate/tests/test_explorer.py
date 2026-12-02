@@ -4,7 +4,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from prime_estate.services.explorer import get_explorer_data, get_explorer_status
-from prime_estate.tests.utils import make_gallery_item, make_product, make_project, make_unit
+from prime_estate.services.unit_status import transition
+from prime_estate.tests.utils import make_gallery_item, make_product, make_project, make_unit, purge_units
 
 PROJECT = "_Test Explorer Project"
 
@@ -12,8 +13,7 @@ PROJECT = "_Test Explorer Project"
 class TestExplorer(IntegrationTestCase):
 	def setUp(self):
 		make_project(PROJECT)
-		for name in frappe.get_all("Property Unit", filters={"project": PROJECT}, pluck="name"):
-			frappe.delete_doc("Property Unit", name, force=True)
+		purge_units(PROJECT)
 		self.product = make_product(PROJECT, "2BR", "2 Bedroom", bedrooms=2, bathrooms=2).name
 
 	def tearDown(self):
@@ -49,8 +49,8 @@ class TestExplorer(IntegrationTestCase):
 	def test_status_follows_erp_changes(self):
 		unit = make_unit("_T-EX-5", PROJECT, self.product, 30_000_000)
 		self.assertEqual(get_explorer_status(PROJECT)["units"]["_T-EX-5"], ["available", 30_000_000])
-		unit.status = "Booked"
-		unit.save()
+		transition(unit.name, "reserve")
+		transition(unit.name, "book")
 		self.assertEqual(get_explorer_status(PROJECT)["units"]["_T-EX-5"], ["sold", None])
 
 	def test_interior_ideas_only_from_website_approved_media(self):

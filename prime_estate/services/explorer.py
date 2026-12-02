@@ -25,6 +25,7 @@ PUBLIC_STATUS = {
 	"Registered": "sold",
 	"Handed Over": "sold",
 	"Blocked": "unreleased",
+	"Cancelled": "unreleased",
 }
 INTERIOR_ROOMS = {"Living", "Dining", "Kitchen", "Bedroom", "Bathroom", "Balcony", "Lobby"}
 ROOM_ORDER = {"Living": 0, "Bedroom": 1, "Kitchen": 2, "Dining": 3, "Bathroom": 4, "Balcony": 5, "Lobby": 6}
@@ -65,7 +66,7 @@ def _units(project):
 		fields=[
 			"name",
 			"product",
-			"building",
+			"building_name",
 			"floor",
 			"status",
 			"list_price",
@@ -76,9 +77,8 @@ def _units(project):
 			"view_tags",
 			"is_corner",
 		],
-		order_by="building asc, floor asc, name asc",
 	)
-	rows.sort(key=lambda u: (u.building or "", cint(u.floor), _natural(u.name)))
+	rows.sort(key=lambda u: (u.building_name or "", cint(u.floor), _natural(u.name)))
 	return rows
 
 
@@ -86,12 +86,13 @@ def _natural(text):
 	return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", text or "")]
 
 
-def _public_unit(u):
+def public_unit(u):
+	"""The only shape of a unit that leaves the server for clients (also used for realtime events)."""
 	status = PUBLIC_STATUS.get(u.status, "sold")
 	return {
 		"code": u.name,
 		"product": u.product,
-		"building": u.building or None,
+		"building": u.get("building_name") or None,
 		"floor": cint(u.floor) or None,
 		"status": status,
 		"price": flt(u.list_price) if status == "available" and flt(u.list_price) > 0 else None,
@@ -186,7 +187,7 @@ def get_explorer_data(project):
 		order_by="sort_order asc, price_from asc",
 	)
 	ideas = _ideas_by_product(doc.name, products)
-	units = [_public_unit(u) for u in _units(doc.name)]
+	units = [public_unit(u) for u in _units(doc.name)]
 	settings = frappe.get_cached_doc("Catalogue Settings")
 	return {
 		"project": {
@@ -221,9 +222,20 @@ def get_explorer_data(project):
 
 def get_explorer_status(project):
 	doc = get_project(project)
-	units = [_public_unit(u) for u in _units(doc.name)]
+	units = [public_unit(u) for u in _units(doc.name)]
 	return {
 		"units": {u["code"]: [u["status"], u["price"]] for u in units},
 		"counts": _counts(units),
 		"as_of": str(now_datetime()),
 	}
+
+
+def get_explorer_version(project):
+	"""Cheap change stamp: clients poll this every few seconds and reload statuses only when it moves."""
+	doc = get_project(project)
+	logs = frappe.db.count("Unit Status Log", {"project": doc.name})
+	rows = frappe.get_all(
+		"Property Unit", filters={"project": doc.name}, fields=[{"MAX": "modified", "as": "latest"}]
+	)
+	latest = rows[0].latest if rows else None
+	return f"{logs}:{latest or ''}"

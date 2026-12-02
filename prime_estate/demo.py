@@ -156,6 +156,7 @@ def setup():
 		products = _products(project, spec)
 		_units(project, spec, products)
 	refresh_all()
+	_hold_history()
 	_gallery()
 	frappe.db.commit()
 	print("Demo ready.")
@@ -177,7 +178,18 @@ def teardown():
 				pluck="name",
 			):
 				frappe.delete_doc(dt, name, force=True)
-		for dt in ("Gallery Collection", "Shoot Request", "Gallery Item", "Property Unit", "Project Product"):
+		from prime_estate.services.unit_status import purge_unit
+
+		for name in frappe.get_all("Property Unit", filters={"project": project}, pluck="name"):
+			purge_unit(name)
+		for dt in (
+			"Gallery Collection",
+			"Shoot Request",
+			"Gallery Item",
+			"Floor",
+			"Building",
+			"Project Product",
+		):
 			for name in frappe.get_all(dt, filters={"project": project}, pluck="name"):
 				frappe.delete_doc(dt, name, force=True)
 		frappe.delete_doc("Development Project", project, force=True)
@@ -354,19 +366,46 @@ def _units(project, spec, products):
 			)
 
 
-def _unit(code, project, product, status, price, **extra):
-	frappe.get_doc(
+def _unit(code, project, product, status, price, building=None, floor=None, **extra):
+	from prime_estate.services.structure import place
+	from prime_estate.services.unit_status import advance_to
+
+	doc = frappe.get_doc(
 		{
 			"doctype": "Property Unit",
 			"unit_code": code,
 			"project": project,
 			"product": product,
-			"status": status,
 			"list_price": price,
 			"currency": "LKR",
+			**place(project, building, floor),
 			**extra,
 		}
 	).insert()
+	if status != "Available":
+		advance_to(doc.name, status, reason="Demo data")
+
+
+def _hold_history():
+	"""A few expired and released holds so the audit trail and hold list have something to show."""
+	from prime_estate.services.unit_status import expire_holds, transition
+
+	if frappe.db.exists("Unit Hold", {"status": "Expired", "project": PROJECTS[0]["project_name"]}):
+		return
+	free = frappe.get_all(
+		"Property Unit",
+		filters={"status": "Available", "project": PROJECTS[0]["project_name"]},
+		pluck="name",
+		limit=4,
+	)
+	for unit in free[:3]:
+		transition(unit, "hold", reason="Customer deciding between two units", held_for="Demo customer")
+	for unit in free[:2]:
+		frappe.db.set_value(
+			"Unit Hold", {"unit": unit, "status": "Active"}, "expires_at", add_days(today(), -1)
+		)
+	expire_holds()
+	transition(free[2], "release", reason="Customer chose another unit")
 
 
 # ----------------------------------------------------------------------------- gallery

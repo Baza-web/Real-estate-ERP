@@ -57,6 +57,66 @@
   {
    "child": 0,
    "collapsible": 1,
+   "icon": "building",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Buildings",
+   "link_to": "Building",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "layers",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Floors",
+   "link_to": "Floor",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "timer",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Holds",
+   "link_to": "Unit Hold",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "scroll-text",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Status log",
+   "link_to": "Unit Status Log",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "sliders-horizontal",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Sales settings",
+   "link_to": "Estate Settings",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
    "icon": "images",
    "indent": 0,
    "keep_closed": 0,
@@ -151,7 +211,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-02 12:00:00.000000",
+ "modified": "2026-12-03 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Estate Catalogue",
  "name": "Estate Catalogue",

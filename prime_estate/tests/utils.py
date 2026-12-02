@@ -41,18 +41,33 @@ def make_product(project, code, name=None, category="Apartment", **kw):
 	).insert()
 
 
-def make_unit(code, project, product, price, status="Available", **kw):
-	return frappe.get_doc(
+def make_unit(code, project, product, price, status="Available", building=None, floor=None, **kw):
+	"""Create a unit (always Available first), then walk it to `status` through the status machine."""
+	from prime_estate.services.structure import place
+	from prime_estate.services.unit_status import advance_to
+
+	doc = frappe.get_doc(
 		{
 			"doctype": "Property Unit",
 			"unit_code": code,
 			"project": project,
 			"product": product,
 			"list_price": price,
-			"status": status,
+			**place(project, building, floor),
 			**kw,
 		}
 	).insert()
+	if status != "Available":
+		advance_to(doc.name, status, reason="test setup")
+		doc.reload()
+	return doc
+
+
+def purge_units(project):
+	from prime_estate.services.unit_status import purge_unit
+
+	for name in frappe.get_all("Property Unit", filters={"project": project}, pluck="name"):
+		purge_unit(name)
 
 
 def image_bytes(seed=1, size=(1600, 1200), shrink=False):

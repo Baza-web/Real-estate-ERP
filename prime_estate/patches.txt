@@ -4,3 +4,4 @@
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
+prime_estate.patches.v0_2.link_units_to_buildings_and_floors

@@ -3,7 +3,8 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from prime_estate.tests.utils import make_product, make_project, make_unit
+from prime_estate.services.unit_status import transition
+from prime_estate.tests.utils import make_product, make_project, make_unit, purge_units
 
 PROJECT = "_Test Pricing Project"
 
@@ -11,8 +12,7 @@ PROJECT = "_Test Pricing Project"
 class TestCataloguePricing(IntegrationTestCase):
 	def setUp(self):
 		make_project(PROJECT)
-		for name in frappe.get_all("Property Unit", filters={"project": PROJECT}, pluck="name"):
-			frappe.delete_doc("Property Unit", name, force=True)
+		purge_units(PROJECT)
 		self.studio = make_product(PROJECT, "STU", "Studio").name
 		self.two_br = make_product(PROJECT, "2BR", "2 Bedroom", bedrooms=2, bathrooms=2).name
 
@@ -39,8 +39,7 @@ class TestCataloguePricing(IntegrationTestCase):
 		make_unit("_T-PR-6", PROJECT, self.studio, 16_000_000)
 		self.assertEqual(frappe.db.get_value("Project Product", self.studio, "price_from"), 15_000_000)
 
-		cheap.status = "Reserved"
-		cheap.save()
+		transition(cheap.name, "reserve")
 		self.assertEqual(frappe.db.get_value("Project Product", self.studio, "price_from"), 16_000_000)
 
 		frappe.delete_doc("Property Unit", "_T-PR-6")

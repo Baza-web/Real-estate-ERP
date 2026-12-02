@@ -137,7 +137,7 @@ function facadeTextures() {
 }
 const LABELS = { available: "Available", reserved: "Reserved", sold: "Sold", unreleased: "Not released" };
 const GOLD = 0xd4a84b;
-const POLL_MS = 15000;
+const POLL_MS = 4000;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function h(tag, attrs, ...kids) {
@@ -1498,28 +1498,53 @@ class Explorer {
 	}
 
 	// ------------------------------------------------------------------ live updates from the ERP
+	applyStatus(code, status, price) {
+		const u = this.units.get(code);
+		if (!u || (u.status === status && u.price === price)) return false;
+		u.status = status; u.price = price;
+		this.applyState(code);
+		return true;
+	}
+
+	afterChanges(changed) {
+		if (!changed) return;
+		const counts = { available: 0, reserved: 0, sold: 0, unreleased: 0 };
+		for (const u of this.units.values()) counts[u.status]++;
+		this.updateCounts(counts);
+		if (this.state.selected) this.renderPanel(this.state.selected);
+		this.liveText.textContent = `Updated just now · ${changed} change${changed > 1 ? "s" : ""}`;
+	}
+
 	startPolling() {
+		const project = this.data.project.name;
+		const refresh = async () => {
+			const res = await call("explorer_status", { project });
+			let changed = 0;
+			for (const [code, [status, price]] of Object.entries(res.units)) changed += this.applyStatus(code, status, price) ? 1 : 0;
+			this.afterChanges(changed);
+		};
+		// a tiny change stamp is polled often; statuses are fetched only when it moves
+		let stamp = null;
 		const poll = async () => {
 			if (document.hidden) return;
 			try {
-				const res = await call("explorer_status", { project: this.data.project.name });
-				let changed = 0;
-				for (const [code, [status, price]] of Object.entries(res.units)) {
-					const u = this.units.get(code);
-					if (!u || (u.status === status && u.price === price)) continue;
-					u.status = status; u.price = price; changed++;
-					this.applyState(code);
-				}
-				this.updateCounts(res.counts);
-				if (changed && this.state.selected) this.renderPanel(this.state.selected);
-				this.liveText.textContent = changed ? `Updated just now · ${changed} change${changed > 1 ? "s" : ""}` : "Live availability";
+				const next = await call("explorer_version", { project });
+				if (stamp !== null && next !== stamp) await refresh();
+				stamp = next;
 				this.el.classList.remove("is-offline");
+				if (this.liveText.textContent === "Reconnecting…") this.liveText.textContent = "Live availability";
 			} catch {
 				this.liveText.textContent = "Reconnecting…";
 				this.el.classList.add("is-offline");
 			}
 		};
 		setInterval(poll, POLL_MS);
+		poll();
 		document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+		// signed-in staff also get pushed events the moment a status changes
+		window.frappe?.realtime?.on?.("unit_status", (msg) => {
+			if (msg?.project !== project || !msg.unit) return;
+			this.afterChanges(this.applyStatus(msg.unit.code, msg.unit.status, msg.unit.price) ? 1 : 0);
+		});
 	}
 }
