@@ -156,3 +156,23 @@ Every project gets a live 3D model that clients open from the project page (`#ex
 Later phases replace the generated massing with the architect's model (GLB/IFC, mesh ↔ unit mapping),
 add the 3D floor-plan walkthrough (`floorplan_engine`, Phase 3), and switch polling to realtime
 events once holds exist (Phase 1–2).
+
+### Cinematic rendering
+
+The explorer renders like a film shot rather than a diagram:
+
+- **Lighting**: Day, Dusk (default) and Night presets drive a gradient sky with a sun, image-based
+  reflections from that sky, soft sun shadows and distance haze.
+- **Buildings**: glass curtain-wall units with floor slabs, balconies and rails, warm lit windows, a
+  glowing lobby, a gold roof crown, a sky garden and a pool. Villas have lit windows and hip roofs.
+- **Availability**: each unit carries a glowing light strip (green, amber or dark). "Colour by status"
+  tints the whole glass for a quick read. The selected unit gets a gold halo.
+- **Site**: plaza, lawns, water, trees, street lamps, roads and a city skyline fading into the haze.
+- **Film pipeline**: HDR render → bloom → ACES tone mapping → vignette and light grain.
+- **Intro**: a letterboxed fly-in with the project title. It is skipped for deep links (`?unit=`), on any
+  touch or scroll, and when the device asks for reduced motion.
+- **Low-power phones** render without shadows and at a lower pixel ratio.
+
+The geometry is still generated from unit records. Uploading the architect's model, floor plans and
+sizes replaces the generated massing unit by unit; the lighting, film pipeline and live availability
+stay the same.
