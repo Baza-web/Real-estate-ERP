@@ -21,15 +21,15 @@ DEMO_TAG = "demo"
 PASSWORD = "Demo@12345"
 
 AMENITIES = [
-	("Swimming Pool", "Leisure", "🏊"),
-	("Gym", "Fitness", "🏋️"),
-	("Rooftop BBQ", "Leisure", "🍖"),
-	("Kids' Play Area", "Kids", "🛝"),
-	("24h Security", "Security", "🛡️"),
-	("EV Charging", "Sustainability", "🔌"),
-	("Clubhouse", "Community", "🏛️"),
-	("Jogging Track", "Fitness", "🏃"),
-	("Backup Generator", "Convenience", "⚡"),
+	("Swimming Pool", "Leisure", "waves"),
+	("Gym", "Fitness", "dumbbell"),
+	("Rooftop BBQ", "Leisure", "flame"),
+	("Kids' Play Area", "Kids", "baby"),
+	("24h Security", "Security", "shield-check"),
+	("EV Charging", "Sustainability", "plug-zap"),
+	("Clubhouse", "Community", "landmark"),
+	("Jogging Track", "Fitness", "footprints"),
+	("Backup Generator", "Convenience", "zap"),
 ]
 
 PROJECTS = [
@@ -573,38 +573,122 @@ def _gallery():
 		).insert()
 
 
+SKIES = {
+	"Day": [(118, 170, 214), (196, 222, 240), (246, 236, 214)],
+	"Dusk": [(38, 44, 84), (196, 108, 92), (247, 190, 120)],
+	"Night": [(8, 12, 30), (22, 30, 62), (54, 48, 78)],
+}
+
+
 def _placeholder(seed, project, label, tod, size=None, recompress=False):
+	"""Stylised architectural render used as demo media (clearly marked as a placeholder)."""
 	rnd = random.Random(seed)
 	w, h = size or (1920, 1280)
-	dark, light = PALETTES[seed % len(PALETTES)]
-	if tod == "Night":
-		dark, light = (12, 18, 40), (255, 210, 120)
-	img = Image.new("RGB", (w, h), dark)
+	tod = tod if tod in SKIES else rnd.choice(["Day", "Dusk", "Night"])
+	top, mid, low = SKIES[tod]
+	img = Image.new("RGB", (w, h))
 	d = ImageDraw.Draw(img)
-	for y in range(h):  # sky gradient
-		t = y / h
-		d.line([(0, y), (w, y)], fill=tuple(int(dark[k] * (1 - t) + light[k] * t * 0.6) for k in range(3)))
-	# buildings / shapes give the smart-crop something to find (off-centre on purpose)
-	cx = int(w * rnd.uniform(0.25, 0.75))
-	for _ in range(rnd.randint(3, 6)):
-		bw, bh = rnd.randint(w // 12, w // 6), rnd.randint(h // 4, int(h * 0.7))
-		x = cx + rnd.randint(-w // 4, w // 4) - bw // 2
-		d.rectangle(
-			[x, h - bh, x + bw, h], fill=tuple(min(255, c + 25) for c in dark), outline=light, width=3
+	horizon = int(h * 0.72)
+	for y in range(horizon):  # sky gradient
+		t = y / horizon
+		c = [int(top[k] + (mid[k] - top[k]) * min(1, t * 1.4)) for k in range(3)]
+		if t > 0.6:
+			u = (t - 0.6) / 0.4
+			c = [int(c[k] + (low[k] - c[k]) * u) for k in range(3)]
+		d.line([(0, y), (w, y)], fill=tuple(c))
+	# sun / moon with glow
+	sx, sy = (
+		int(w * rnd.uniform(0.15, 0.85)),
+		int(h * (0.22 if tod == "Day" else 0.5 if tod == "Dusk" else 0.2)),
+	)
+	glow = (255, 214, 150) if tod != "Night" else (220, 225, 255)
+	for r in range(int(h * 0.22), 0, -6):
+		a = (1 - r / (h * 0.22)) ** 2
+		col = tuple(
+			int(img.getpixel((min(w - 1, sx), min(horizon - 1, sy)))[k] * (1 - a) + glow[k] * a)
+			for k in range(3)
 		)
-		for wy in range(h - bh + 20, h - 20, 40):
-			for wx in range(x + 12, x + bw - 12, 30):
-				if rnd.random() > 0.35:
-					d.rectangle([wx, wy, wx + 14, wy + 20], fill=light)
+		d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=col)
+	if tod == "Night":
+		for _ in range(160):
+			x, y = rnd.randint(0, w), rnd.randint(0, int(horizon * 0.7))
+			d.point((x, y), fill=(255, 255, 255))
+	# distant hills
+	hill = tuple(int(c * 0.55) for c in low)
+	pts = [(0, horizon)]
+	for x in range(0, w + 80, 80):
+		pts.append((x, horizon - int(60 + 50 * math.sin(x / 260 + seed) + rnd.randint(0, 20))))
+	pts.append((w, horizon))
+	d.polygon(pts, fill=hill)
+	# towers
+	body = (28, 26, 32) if tod != "Day" else (58, 62, 74)
+	lit = (255, 205, 120) if tod != "Day" else (170, 200, 225)
+	frame = (212, 168, 75)
+	cx = int(w * rnd.uniform(0.42, 0.62))
+	towers = sorted(
+		[
+			(
+				cx + rnd.randint(-w // 4, w // 4),
+				rnd.randint(w // 14, w // 8),
+				rnd.randint(int(h * 0.3), int(h * 0.62)),
+			)
+			for _ in range(rnd.randint(3, 5))
+		],
+		key=lambda t: -t[2],
+	)
+	for x, bw, bh in towers:
+		x0, y0 = x - bw // 2, horizon - bh
+		d.rectangle([x0, y0, x0 + bw, horizon], fill=body)
+		d.rectangle([x0, y0, x0 + bw, y0 + 6], fill=frame)
+		for wy in range(y0 + 26, horizon - 18, 34):
+			for wx in range(x0 + 14, x0 + bw - 18, 28):
+				if rnd.random() > (0.45 if tod == "Night" else 0.2):
+					d.rectangle([wx, wy, wx + 14, wy + 20], fill=lit)
+			d.line([(x0, wy + 26), (x0 + bw, wy + 26)], fill=tuple(min(255, c + 18) for c in body), width=2)
+	# water / ground with reflection
+	for y in range(horizon, h):
+		t = (y - horizon) / (h - horizon)
+		for x in range(0, w, 4):
+			px = img.getpixel((x, max(0, 2 * horizon - y - 1)))
+			dark = tuple(int(px[k] * (0.55 - 0.25 * t)) for k in range(3))
+			d.line([(x, y), (x + 3, y)], fill=dark)
+	# palms in the foreground
+	for _ in range(rnd.randint(2, 4)):
+		px = rnd.choice([rnd.randint(0, w // 5), rnd.randint(4 * w // 5, w)])
+		top_y = int(h * rnd.uniform(0.35, 0.5))
+		d.line([(px, h), (px + rnd.randint(-40, 40), top_y)], fill=(12, 12, 14), width=14)
+		tx = px + rnd.randint(-40, 40)
+		for ang in range(0, 360, 40):
+			ex = tx + int(150 * math.cos(math.radians(ang)))
+			ey = top_y + int(70 * math.sin(math.radians(ang))) + 40
+			d.line([(tx, top_y), (ex, ey)], fill=(12, 12, 14), width=10)
 	try:
-		font = ImageFont.load_default(size=max(24, w // 30))
+		font = ImageFont.load_default(size=max(14, w // 80))
 	except TypeError:
 		font = ImageFont.load_default()
-	d.text((40, 40), f"{project}\n{label} · {tod}".strip(" ·"), fill=(255, 255, 255), font=font)
-	d.text((40, h - 70), "DEMO PLACEHOLDER", fill=(255, 255, 255), font=font)
+	d.text((w - 24, h - 24), f"Demo image · {label}", fill=(255, 255, 255), font=font, anchor="rb")
 	if recompress:  # same picture, re-saved smaller: should be caught as a duplicate
 		img = img.resize((w // 2, h // 2))
 	return img
+
+
+def reset_gallery():
+	"""Delete demo gallery data and rebuild it (e.g. after changing the placeholder art)."""
+	frappe.flags.process_media_now = True
+	projects = [p["project_name"] for p in PROJECTS]
+	items = frappe.get_all("Gallery Item", filters={"project": ["in", projects]}, pluck="name")
+	for dt, field in (("Gallery Usage", "gallery_item"),):
+		for name in frappe.get_all(dt, filters={field: ["in", items or [""]]}, pluck="name"):
+			frappe.delete_doc(dt, name, force=True)
+	for dt in ("Gallery Collection", "Shoot Request"):
+		for name in frappe.get_all(dt, filters={"project": ["in", projects]}, pluck="name"):
+			frappe.delete_doc(dt, name, force=True)
+	for name in items:
+		frappe.delete_doc("Gallery Item", name, force=True)
+	random.seed(42)
+	_gallery()
+	frappe.db.commit()
+	print(f"Rebuilt gallery ({len(items)} old items removed).")
 
 
 def _jpeg(img):

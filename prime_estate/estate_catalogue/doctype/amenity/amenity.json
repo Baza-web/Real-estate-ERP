@@ -29,7 +29,7 @@
    "options": "\nLeisure\nFitness\nSecurity\nKids\nConvenience\nSustainability\nParking\nCommunity\nOther"
   },
   {
-   "description": "Icon name or emoji shown on project pages",
+   "description": "Lucide icon name (e.g. waves, dumbbell, shield-check). See lucide.dev",
    "fieldname": "icon",
    "fieldtype": "Data",
    "label": "Icon"

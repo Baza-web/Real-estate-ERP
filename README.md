@@ -39,6 +39,18 @@ phases; each phase lands on its own branch and is merged after review.
 - **Gallery Usage**, **Gallery Collection**, **Gallery Import** (ZIP bulk upload), **Shoot Request**.
 - Roles: **Estate Catalogue Manager**, **Creative**.
 
+## Design system
+
+The public site uses the **Prime Estate** design system generated with the
+[ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) skill (MIT, installed in
+`.claude/skills/ui-ux-pro-max` so Claude Code applies it on this repo):
+
+- `design-system/prime-estate/MASTER.md`: rules, tokens and project decisions (premium black and gold,
+  Cormorant Garamond with Montserrat, frosted glass, inline Lucide icons, reduced-motion support)
+- `design-system/prime-estate/preview.html`: the skill's visual preview of the system
+- `prime_estate/public/css/estate.css` and `public/js/estate.js`: the implementation. It uses no
+  framework, fonts are self-hosted, and it does not depend on GSAP.
+
 ## Development setup
 
 Requirements (Frappe v16): Python 3.14, Node 24, MariaDB 10.6+ (11.x recommended), Redis, yarn.

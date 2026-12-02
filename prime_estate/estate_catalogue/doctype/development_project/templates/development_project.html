@@ -1,131 +1,285 @@
 {% extends "templates/web.html" %}
-
-{% macro rendition(item, label) -%}
-{%- set ns = namespace(url=item.file) -%}
-{%- for r in item.renditions or [] -%}{%- if r.rendition == label -%}{%- set ns.url = r.file_url -%}{%- endif -%}{%- endfor -%}
-{{ ns.url }}
-{%- endmacro %}
+{% from "templates/includes/pe_icons.html" import icon %}
 
 {% macro money(value, currency) -%}
 {{ frappe.utils.fmt_money(value, currency=currency or "LKR", precision=0) }}
 {%- endmacro %}
 
-{% block page_content %}
-<style>
-	.pe-hero { position: relative; border-radius: 16px; overflow: hidden; background: #1f3a5f; color: #fff; margin-bottom: 2rem; }
-	.pe-hero img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; opacity: .85; }
-	.pe-hero .pe-hero-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 2rem; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
-	.pe-hero h1 { color: #fff; margin: 0 0 .25rem; }
-	.pe-hero .lead { color: rgba(255,255,255,.9); }
-	.pe-badges span { display: inline-block; background: rgba(255,255,255,.18); border-radius: 99px; padding: .15rem .7rem; margin: .25rem .25rem 0 0; font-size: .85rem; }
-	.pe-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-	.pe-card { border: 1px solid var(--border-color, #e5e7eb); border-radius: 12px; padding: 1rem; background: var(--card-bg, #fff); }
-	.pe-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; margin-bottom: .75rem; }
-	.pe-price { font-size: 1.15rem; font-weight: 600; }
-	.pe-muted { color: var(--text-muted, #6b7280); font-size: .9rem; }
-	.pe-gallery { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-	.pe-gallery figure { margin: 0; position: relative; }
-	.pe-gallery img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px; }
-	.pe-gallery figcaption { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: .7rem; padding: 1px 6px; border-radius: 4px; }
-	.pe-section { margin: 2.5rem 0; }
-	.pe-disclaimer { font-size: .8rem; color: var(--text-muted, #6b7280); margin-top: .75rem; }
-	.pe-cta { display: inline-block; background: #f4c95d; color: #1f3a5f; font-weight: 600; padding: .6rem 1.2rem; border-radius: 8px; text-decoration: none; }
-</style>
+{% macro short_money(value) -%}
+{%- if value >= 1000000 -%}{{ "%.1f"|format(value / 1000000) | replace(".0", "") }}<small>M</small>{%- else -%}{{ frappe.utils.fmt_money(value, precision=0) }}{%- endif -%}
+{%- endmacro %}
 
-<section class="pe-hero">
-	{% if hero %}<img src="{{ rendition(hero, '16:9') }}" alt="{{ project_name }}">{% elif hero_image %}<img src="{{ hero_image }}" alt="{{ project_name }}">{% endif %}
-	<div class="pe-hero-text">
-		<h1>{{ project_name }}</h1>
-		{% if tagline %}<p class="lead">{{ tagline }}</p>{% endif %}
-		<div class="pe-badges">
-			<span>{{ project_type }}</span><span>{{ status }}</span>
-			{% if city %}<span>{{ city }}{% if district %}, {{ district }}{% endif %}</span>{% endif %}
-			{% if price_from %}<span>From {{ money(price_from, currency) }}</span>{% endif %}
-			{% if total_units %}<span>{{ available_units }} of {{ total_units }} available</span>{% endif %}
-		</div>
+{% set place_icons = {"City": "building-2", "Highway": "route", "School": "school", "Hospital": "hospital",
+	"Supermarket": "shopping-cart", "Airport": "plane", "Beach": "umbrella", "Transport": "train-front"} %}
+
+{% block head_include %}
+{{ super() }}
+<link rel="preload" href="/assets/prime_estate/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/prime_estate/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/prime_estate/css/estate.css">
+{% if hero_url %}<link rel="preload" as="image" href="{{ hero_url }}">{% endif %}
+{% endblock %}
+
+{% block navbar %}
+{% set nav_links = [{"href": "#homes", "label": _("Homes")}, {"href": "#amenities", "label": _("Amenities")},
+	{"href": "#gallery", "label": _("Gallery")}, {"href": "#location", "label": _("Location")}] %}
+{% set nav_cta = {"href": "#enquire", "label": _("Enquire")} %}
+{% set brand_name = brand %}
+{% include "templates/includes/pe_nav.html" %}
+{% endblock %}
+
+{% block content %}
+<main id="top">
+
+<!-- ============================================================ HERO -->
+<section class="pe-hero pe-on-dark" aria-labelledby="pe-title">
+	<div class="pe-hero-media">
+		{% if hero_url %}<img src="{{ hero_url }}" alt="" fetchpriority="high">{% endif %}
 	</div>
-</section>
-{% if hero and hero.artists_impression %}<p class="pe-disclaimer">{{ disclaimer }}</p>{% endif %}
-
-{% if short_description or description %}
-<section class="pe-section">
-	{% if short_description %}<p class="lead">{{ short_description }}</p>{% endif %}
-	{% if description %}<div>{{ description }}</div>{% endif %}
-</section>
-{% endif %}
-
-{% if products %}
-<section class="pe-section">
-	<h2>{{ _("Homes & plots") }}</h2>
-	<div class="pe-grid">
-		{% for p in products %}
-		<div class="pe-card">
-			{% if p.floor_plan_image %}<img src="{{ p.floor_plan_image }}" alt="{{ p.product_name }} floor plan">{% endif %}
-			<h3 style="margin:0">{{ p.product_name }}</h3>
-			<div class="pe-muted">
-				{% if p.bedrooms %}{{ p.bedrooms }} bed · {% endif %}{% if p.bathrooms %}{{ p.bathrooms }} bath · {% endif %}
-				{% if p.super_area_min %}{{ frappe.utils.cint(p.super_area_min) }}{% if p.super_area_max and p.super_area_max != p.super_area_min %}–{{ frappe.utils.cint(p.super_area_max) }}{% endif %} sq ft{% endif %}
-				{% if p.plot_extent_min %}{{ p.plot_extent_min }}{% if p.plot_extent_max and p.plot_extent_max != p.plot_extent_min %}–{{ p.plot_extent_max }}{% endif %} perches{% endif %}
+	<div class="pe-wrap pe-hero-content">
+		<div style="display:flex;gap:.5rem;flex-wrap:wrap">
+			<span class="pe-chip pe-chip-glass">{{ project_type }}</span>
+			<span class="pe-chip pe-chip-glass">{{ status }}</span>
+			{% if foreign_buyer_eligible %}<span class="pe-chip pe-chip-glass">{{ _("Foreign buyers welcome") }}</span>{% endif %}
+		</div>
+		<h1 id="pe-title">{{ project_name }}</h1>
+		{% if tagline %}<p class="pe-tagline">{{ tagline }}</p>{% endif %}
+		<div class="pe-hero-actions">
+			<a class="pe-btn pe-btn-gold" href="#homes">{{ _("Explore homes") }} {{ icon("arrow-right") }}</a>
+			{% if brochure %}<a class="pe-btn pe-btn-ghost" href="{{ brochure }}">{{ icon("download") }} {{ _("Brochure") }}</a>
+			{% else %}<a class="pe-btn pe-btn-ghost" href="#gallery">{{ icon("images") }} {{ _("View gallery") }}</a>{% endif %}
+		</div>
+		<div class="pe-stats" role="list">
+			<div class="pe-stat" role="listitem">
+				<div class="pe-stat-label">{{ _("Starting from") }}</div>
+				<div class="pe-stat-value">{% if price_from %}<small style="margin:0 .3rem 0 0">LKR</small>{{ short_money(price_from) }}{% else %}{{ _("On request") }}{% endif %}</div>
 			</div>
-			<div class="pe-price">{% if p.price_from %}From {{ money(p.price_from, p.currency) }}{% else %}{{ _("Price on request") }}{% endif %}</div>
-			<div class="pe-muted">{{ p.availability_label or "" }}</div>
+			<div class="pe-stat" role="listitem">
+				<div class="pe-stat-label">{{ _("Available now") }}</div>
+				<div class="pe-stat-value">{{ available_units or 0 }}<small>/ {{ total_units or 0 }}</small></div>
+			</div>
+			<div class="pe-stat" role="listitem">
+				<div class="pe-stat-label">{{ _("Location") }}</div>
+				<div class="pe-stat-value" style="font-size:clamp(1.3rem,2vw,1.75rem)">{{ city or district or "—" }}</div>
+			</div>
+			<div class="pe-stat" role="listitem">
+				<div class="pe-stat-label">{{ _("Completion") }}</div>
+				<div class="pe-stat-value">{{ completion_year or "—" }}</div>
+			</div>
 		</div>
-		{% endfor %}
+		{% if hero and hero.artists_impression %}<p class="pe-disclaimer">{{ disclaimer }}</p>{% endif %}
 	</div>
 </section>
-{% endif %}
 
-{% if selling_points %}
+<!-- ============================================================ INTRO + USPs -->
+{% if short_description or description or selling_points %}
 <section class="pe-section">
-	<h2>{{ _("Why") }} {{ project_name }}</h2>
-	<div class="pe-grid">
-		{% for s in selling_points %}<div class="pe-card"><strong>{{ s.title }}</strong>{% if s.description %}<p class="pe-muted" style="margin:.25rem 0 0">{{ s.description }}</p>{% endif %}</div>{% endfor %}
+	<div class="pe-wrap pe-intro">
+		<div>
+			<div class="pe-eyebrow">{{ _("The project") }}</div>
+			<p class="pe-display">{{ short_description or tagline or project_name }}</p>
+			{% if description %}<div class="pe-lead" style="margin-top:1.5rem">{{ description }}</div>{% endif %}
+		</div>
+		{% if selling_points %}
+		<div class="pe-usps" data-reveal-group>
+			{% for s in selling_points %}
+			<article class="pe-usp">
+				<div class="pe-usp-num">{{ "%02d"|format(loop.index) }}</div>
+				<div><h3>{{ s.title }}</h3>{% if s.description %}<p>{{ s.description }}</p>{% endif %}</div>
+			</article>
+			{% endfor %}
+		</div>
+		{% endif %}
 	</div>
 </section>
 {% endif %}
 
+<!-- ============================================================ HOMES -->
+{% if products %}
+<section class="pe-section" id="homes" style="padding-top:0">
+	<div class="pe-wrap">
+		<div class="pe-section-head">
+			<div>
+				<div class="pe-eyebrow">{{ _("Homes & plots") }}</div>
+				<h2>{{ _("Choose your") }} <em>{{ _("space") }}</em></h2>
+			</div>
+			<p class="pe-lead" style="margin:0;max-width:40ch">{{ _("Prices and availability update live from our sales system.") }}</p>
+		</div>
+		<div class="pe-products" data-reveal-group>
+			{% for p in products %}
+			<article class="pe-product {% if not p.units_available and p.units_total %}pe-soldout{% endif %}">
+				<div class="pe-product-media">
+					{% if p.cover_url %}<img loading="lazy" src="{{ p.cover_url }}" alt="{{ p.product_name }}">
+					{% else %}<div class="pe-product-placeholder">{{ icon("layout-grid") }}</div>{% endif %}
+					{% if p.units_total and not p.units_available %}<span class="pe-chip pe-chip-dark">{{ _("Sold out") }}</span>
+					{% elif p.units_available and p.units_available <= 3 %}<span class="pe-chip pe-chip-gold">{{ _("Last") }} {{ p.units_available }}</span>
+					{% elif p.ideal_buyer %}<span class="pe-chip pe-chip-glass">{{ p.ideal_buyer }}</span>{% endif %}
+				</div>
+				<div class="pe-product-body">
+					<h3>{{ p.product_name }}</h3>
+					<div class="pe-specs">
+						{% if p.bedrooms %}<span>{{ icon("bed-double") }} {{ p.bedrooms }} {{ _("bed") }}</span>{% endif %}
+						{% if p.bathrooms %}<span>{{ icon("bath") }} {{ p.bathrooms }} {{ _("bath") }}</span>{% endif %}
+						{% if p.super_area_min %}<span>{{ icon("ruler") }} {{ frappe.utils.cint(p.super_area_min) }}{% if p.super_area_max and p.super_area_max != p.super_area_min %}–{{ frappe.utils.cint(p.super_area_max) }}{% endif %} sq ft</span>{% endif %}
+						{% if p.plot_extent_min %}<span>{{ icon("map") }} {{ p.plot_extent_min | replace(".0", "") }}{% if p.plot_extent_max and p.plot_extent_max != p.plot_extent_min %}–{{ p.plot_extent_max | replace(".0", "") }}{% endif %} {{ _("perches") }}</span>{% endif %}
+						{% if p.parking_slots %}<span>{{ icon("car") }} {{ p.parking_slots }}</span>{% endif %}
+					</div>
+					{% if p.units_total %}
+					<div class="pe-avail">
+						<span>{{ p.availability_label }}</span>
+						<div class="pe-bar" role="img" aria-label="{{ p.sold_pct }}% {{ _('sold') }}"><span data-w="{{ p.sold_pct }}" style="width:{{ p.sold_pct }}%"></span></div>
+					</div>
+					{% endif %}
+					<div class="pe-price-row">
+						<span class="pe-price-label">{{ _("From") }}</span>
+						<span class="pe-price">{% if p.price_from %}{{ money(p.price_from, p.currency) }}{% else %}{{ _("On request") }}{% endif %}</span>
+					</div>
+				</div>
+			</article>
+			{% endfor %}
+		</div>
+		{% if products | selectattr("cover_is_ai") | list %}<p class="pe-disclaimer-light">{{ icon("sparkles") }} {{ disclaimer }}</p>{% endif %}
+	</div>
+</section>
+{% endif %}
+
+<!-- ============================================================ AMENITIES -->
 {% if amenities %}
-<section class="pe-section">
-	<h2>{{ _("Amenities") }}</h2>
-	<div class="pe-badges" style="color:inherit">
-		{% for a in amenities %}<span style="background:var(--subtle-fg,#f3f4f6)">{{ amenity_icons.get(a.amenity) or "" }} {{ a.amenity }}{% if a.note %} — {{ a.note }}{% endif %}</span>{% endfor %}
+<section class="pe-section pe-dark pe-on-dark" id="amenities">
+	<div class="pe-wrap">
+		<div class="pe-section-head">
+			<div>
+				<div class="pe-eyebrow">{{ _("Amenities") }}</div>
+				<h2 style="color:#fff">{{ _("Everything,") }} <em style="color:var(--pe-gold)">{{ _("on site") }}</em></h2>
+			</div>
+			<p class="pe-lead" style="margin:0;max-width:40ch">{{ _("Designed for everyday comfort and weekend moments.") }}</p>
+		</div>
+		<div class="pe-amenities" data-reveal-group>
+			{% for a in amenities %}{% set meta = amenity_meta.get(a.amenity) %}
+			<div class="pe-amenity">
+				{{ icon((meta.icon if meta else None) or "sparkles") }}
+				<h3>{{ a.amenity }}</h3>
+				{% if a.note or (meta and meta.description) %}<p>{{ a.note or meta.description }}</p>{% endif %}
+			</div>
+			{% endfor %}
+		</div>
 	</div>
 </section>
 {% endif %}
 
+<!-- ============================================================ GALLERY -->
 {% if gallery %}
-<section class="pe-section">
-	<h2>{{ _("Gallery") }}</h2>
-	<div class="pe-gallery">
-		{% for g in gallery %}
-		<figure>
-			<img loading="lazy" src="{{ rendition(g, '1:1') }}" alt="{{ g.title }}">
-			{% if g.artists_impression %}<figcaption>{{ _("Artist's impression") }}</figcaption>{% endif %}
-		</figure>
-		{% endfor %}
+<section class="pe-section" id="gallery">
+	<div class="pe-wrap">
+		<div class="pe-section-head">
+			<div>
+				<div class="pe-eyebrow">{{ _("Gallery") }}</div>
+				<h2>{{ _("See it") }} <em>{{ _("for yourself") }}</em></h2>
+			</div>
+			{% if gallery_filters | length > 1 %}
+			<div class="pe-filters" data-gallery-filters role="group" aria-label="{{ _('Filter gallery') }}">
+				<button type="button" class="pe-filter" data-filter="all" aria-pressed="true">{{ _("All") }}</button>
+				{% for f in gallery_filters %}<button type="button" class="pe-filter" data-filter="{{ f }}" aria-pressed="false">{{ _(f | capitalize) }}</button>{% endfor %}
+			</div>
+			{% endif %}
+		</div>
+		<div class="pe-bento" data-reveal-group>
+			{% for g in gallery %}
+			{% set shape = "is-wide is-tall" if loop.index0 == 0 else ("is-wide" if loop.index0 % 5 == 3 else ("is-tall" if loop.index0 % 7 == 2 else "")) %}
+			<button type="button" class="pe-tile {{ shape }}" data-group="{{ g.group }}" data-full="{{ g.full_url }}"
+				data-title="{{ g.title }}" {% if g.artists_impression %}data-ai="1"{% endif %} aria-label="{{ _('Open') }} {{ g.title }}">
+				<img loading="lazy" src="{{ g.wide_url if 'is-wide' in shape and 'is-tall' not in shape else (g.portrait_url if 'is-tall' in shape and 'is-wide' not in shape else g.square_url) }}" alt="{{ g.title }}">
+				{% if g.artists_impression %}<span class="pe-ai-badge">{{ _("Artist's impression") }}</span>{% endif %}
+				<span class="pe-tile-cap"><span>{{ g.title }}</span>{{ icon("arrow-up-right") }}</span>
+			</button>
+			{% endfor %}
+		</div>
+		{% if has_artists_impression %}<p class="pe-disclaimer-light">{{ icon("sparkles") }} {{ disclaimer }}</p>{% endif %}
 	</div>
-	{% if has_artists_impression %}<p class="pe-disclaimer">{{ disclaimer }}</p>{% endif %}
 </section>
+
+<div class="pe-lightbox" role="dialog" aria-modal="true" aria-label="{{ _('Image viewer') }}" aria-hidden="true">
+	<button type="button" class="pe-lb-btn pe-lb-close" aria-label="{{ _('Close') }}">{{ icon("x") }}</button>
+	<button type="button" class="pe-lb-btn pe-lb-prev" aria-label="{{ _('Previous') }}">{{ icon("chevron-left") }}</button>
+	<figure><img src="" alt=""><figcaption></figcaption></figure>
+	<button type="button" class="pe-lb-btn pe-lb-next" aria-label="{{ _('Next') }}">{{ icon("chevron-right") }}</button>
+</div>
 {% endif %}
 
+<!-- ============================================================ LOCATION -->
 {% if distances or why_location %}
-<section class="pe-section">
-	<h2>{{ _("Location") }}</h2>
-	{% if why_location %}<p>{{ why_location }}</p>{% endif %}
-	{% if distances %}
-	<ul>{% for d in distances %}<li>{{ d.place }}{% if d.distance_km %} — {{ d.distance_km }} km{% endif %}{% if d.travel_minutes %} ({{ d.travel_minutes }} min){% endif %}</li>{% endfor %}</ul>
-	{% endif %}
+<section class="pe-section" id="location" style="background:var(--pe-muted)">
+	<div class="pe-wrap pe-location">
+		<div>
+			<div class="pe-eyebrow">{{ _("Location") }}</div>
+			<h2 style="font-size:clamp(2.2rem,4vw,3.4rem);margin:.35rem 0 1rem">{{ city or district }}</h2>
+			{% if why_location %}<p class="pe-lead">{{ why_location }}</p>{% endif %}
+			{% if distances %}
+			<ul class="pe-distances" data-reveal-group>
+				{% for d in distances %}
+				<li class="pe-distance">
+					{{ icon(place_icons.get(d.place_type, "map-pin")) }}
+					<div><strong>{{ d.place }}</strong>{% if d.travel_minutes %}<div class="pe-muted" style="font-size:.85rem">{{ d.travel_minutes }} {{ _("min drive") }}</div>{% endif %}</div>
+					{% if d.distance_km %}<span class="pe-km">{{ d.distance_km | replace(".0", "") }}<small>km</small></span>{% endif %}
+				</li>
+				{% endfor %}
+			</ul>
+			{% endif %}
+		</div>
+		<div class="pe-map-card">
+			<span class="pe-map-pin" aria-hidden="true"></span>
+			{% if latitude and longitude %}
+			<a class="pe-btn pe-btn-gold" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query={{ latitude }},{{ longitude }}">{{ icon("map-pin") }} {{ _("Open in Maps") }}</a>
+			{% endif %}
+		</div>
+	</div>
 </section>
 {% endif %}
 
+<!-- ============================================================ FAQ -->
 {% if faqs %}
 <section class="pe-section">
-	<h2>{{ _("FAQs") }}</h2>
-	{% for f in faqs %}<details style="margin-bottom:.5rem"><summary><strong>{{ f.question }}</strong></summary><p>{{ f.answer }}</p></details>{% endfor %}
+	<div class="pe-wrap">
+		<div class="pe-eyebrow">{{ _("FAQs") }}</div>
+		<h2 style="font-size:clamp(2.2rem,4vw,3.4rem);margin:.35rem 0 1.5rem">{{ _("Good questions") }}</h2>
+		<div class="pe-faq">
+			{% for f in faqs %}
+			<details{% if loop.first %} open{% endif %}>
+				<summary>{{ f.question }} {{ icon("plus") }}</summary>
+				<p>{{ f.answer }}</p>
+			</details>
+			{% endfor %}
+		</div>
+	</div>
 </section>
 {% endif %}
 
-<section class="pe-section">
-	{% if brochure %}<a class="pe-cta" href="{{ brochure }}">{{ _("Download brochure") }}</a>{% endif %}
+<!-- ============================================================ CTA -->
+<section class="pe-section" id="enquire" style="padding-top:0">
+	<div class="pe-wrap">
+		<div class="pe-cta pe-on-dark">
+			<div>
+				<div class="pe-eyebrow">{{ _("Visit") }} {{ project_name }}</div>
+				<h2>{{ _("Walk the site. Pick your home.") }}</h2>
+				<p>{{ payment_plans_offered or _("Flexible payment plans available. Our team will guide you through every step.") }}</p>
+			</div>
+			<div class="pe-cta-actions">
+				{% if brochure %}<a class="pe-btn pe-btn-gold" href="{{ brochure }}">{{ icon("download") }} {{ _("Download brochure") }}</a>{% endif %}
+				<a class="pe-btn pe-btn-ghost" href="#homes">{{ _("Compare homes") }} {{ icon("arrow-right") }}</a>
+			</div>
+		</div>
+	</div>
 </section>
+
+</main>
+{% endblock %}
+
+{% block footer %}
+{% set brand_name = brand %}
+{% include "templates/includes/pe_footer.html" %}
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script src="/assets/prime_estate/js/estate.js" defer></script>
 {% endblock %}

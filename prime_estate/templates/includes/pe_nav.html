@@ -1,0 +1,15 @@
+{% from "templates/includes/pe_icons.html" import icon %}
+<header class="pe-nav" role="banner">
+	<div class="pe-wrap pe-nav-inner">
+		<a class="pe-brand" href="/projects" aria-label="{{ _('All projects') }}">
+			<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1c1917"/><path d="M14 46V28l18-12 18 12v18H38V34H26v12z" fill="#d4a84b"/></svg>
+			<span>{{ brand_name or "Prime Estate" }}</span>
+		</a>
+		<nav class="pe-nav-links" aria-label="{{ _('Main') }}">
+			{%- for link in nav_links or [] %}
+			<a class="pe-hide-sm" href="{{ link.href }}">{{ link.label }}</a>
+			{%- endfor %}
+			{% if nav_cta %}<a class="pe-btn pe-btn-ghost" href="{{ nav_cta.href }}">{{ nav_cta.label }}</a>{% endif %}
+		</nav>
+	</div>
+</header>
