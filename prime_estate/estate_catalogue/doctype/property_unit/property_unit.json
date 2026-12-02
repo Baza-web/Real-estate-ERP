@@ -1,0 +1,222 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:unit_code",
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "unit_section",
+  "unit_code",
+  "project",
+  "product",
+  "col_unit",
+  "status",
+  "currency",
+  "list_price",
+  "col_unit2",
+  "building",
+  "floor",
+  "details_section",
+  "carpet_area",
+  "internal_area",
+  "super_area",
+  "plot_extent",
+  "col_details",
+  "facing",
+  "view_tags",
+  "is_corner",
+  "parking_slots"
+ ],
+ "fields": [
+  {
+   "fieldname": "unit_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "unit_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Unit Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Product",
+   "options": "Project Product",
+   "reqd": 1
+  },
+  {
+   "fieldname": "col_unit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Available",
+   "description": "Phase 0: set manually. Phase 1 replaces this with the controlled status machine.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Available\nHeld\nReserved\nBooked\nAgreement Signed\nRegistered\nHanded Over\nBlocked"
+  },
+  {
+   "default": "LKR",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "list_price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "List Price",
+   "options": "currency"
+  },
+  {
+   "fieldname": "col_unit2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Data",
+   "label": "Building"
+  },
+  {
+   "fieldname": "floor",
+   "fieldtype": "Int",
+   "label": "Floor"
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "carpet_area",
+   "fieldtype": "Float",
+   "label": "Carpet area (sq ft)"
+  },
+  {
+   "fieldname": "internal_area",
+   "fieldtype": "Float",
+   "label": "Internal area (sq ft)"
+  },
+  {
+   "fieldname": "super_area",
+   "fieldtype": "Float",
+   "label": "Super area (sq ft)"
+  },
+  {
+   "fieldname": "plot_extent",
+   "fieldtype": "Float",
+   "label": "Plot extent (perches)"
+  },
+  {
+   "fieldname": "col_details",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "facing",
+   "fieldtype": "Select",
+   "label": "Facing",
+   "options": "\nNorth\nNorth-East\nEast\nSouth-East\nSouth\nSouth-West\nWest\nNorth-West"
+  },
+  {
+   "description": "Comma separated: sea, lake, park, road, city",
+   "fieldname": "view_tags",
+   "fieldtype": "Data",
+   "label": "Views"
+  },
+  {
+   "fieldname": "is_corner",
+   "fieldtype": "Check",
+   "label": "Corner unit"
+  },
+  {
+   "fieldname": "parking_slots",
+   "fieldtype": "Int",
+   "label": "Parking Slots"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Property Unit",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estate Catalogue Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Creative",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "project,product,status",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

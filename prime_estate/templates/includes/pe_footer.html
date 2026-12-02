@@ -1,0 +1,9 @@
+<footer class="pe-footer">
+	<div class="pe-wrap pe-footer-inner">
+		<a class="pe-brand" href="/projects">
+			<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1c1917"/><path d="M14 46V28l18-12 18 12v18H38V34H26v12z" fill="#d4a84b"/></svg>
+			<span>{{ brand_name or "Prime Estate" }}</span>
+		</a>
+		<span>© {{ frappe.utils.nowdate()[:4] }} · {{ _("Prices and availability update live and may change without notice.") }}</span>
+	</div>
+</footer>

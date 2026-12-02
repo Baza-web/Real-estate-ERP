@@ -1,0 +1,190 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "project",
+  "zip_file",
+  "media_type",
+  "source",
+  "product",
+  "col_import",
+  "use_website",
+  "use_social",
+  "use_ads",
+  "artists_impression",
+  "result_section",
+  "import_status",
+  "items_created",
+  "import_log",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "default": "GIMP-.#####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "options": "GIMP-.#####",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "zip_file",
+   "fieldtype": "Attach",
+   "label": "ZIP file",
+   "reqd": 1
+  },
+  {
+   "default": "Photo",
+   "fieldname": "media_type",
+   "fieldtype": "Select",
+   "label": "Media Type",
+   "options": "Photo\nRender\nDrone\nSite Progress\nVideo\n360\nFloor Plan\nAmenity\nLocation\nLifestyle\nEvent\nDocument",
+   "reqd": 1
+  },
+  {
+   "default": "Own Photographer",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Architect Render\nOwn Photographer\nSite Engineer\nDrone Vendor\nCustomer\nStock\nOther",
+   "reqd": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "label": "Default product",
+   "options": "Project Product"
+  },
+  {
+   "fieldname": "col_import",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "use_website",
+   "fieldtype": "Check",
+   "label": "Website"
+  },
+  {
+   "fieldname": "use_social",
+   "fieldtype": "Check",
+   "label": "Social"
+  },
+  {
+   "fieldname": "use_ads",
+   "fieldtype": "Check",
+   "label": "Ads"
+  },
+  {
+   "fieldname": "artists_impression",
+   "fieldtype": "Check",
+   "label": "Artist's impression"
+  },
+  {
+   "fieldname": "result_section",
+   "fieldtype": "Section Break",
+   "label": "Result"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "import_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Draft\nQueued\nProcessing\nCompleted\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items_created",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Items Created",
+   "read_only": 1
+  },
+  {
+   "fieldname": "import_log",
+   "fieldtype": "Small Text",
+   "label": "Log",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Gallery Import",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Gallery Import",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estate Catalogue Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Creative",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

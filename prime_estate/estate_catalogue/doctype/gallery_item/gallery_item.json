@@ -1,0 +1,524 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "media_section",
+  "title",
+  "media_type",
+  "file",
+  "video_url",
+  "col_media",
+  "preview",
+  "tags_section",
+  "project",
+  "building",
+  "product",
+  "unit",
+  "col_tags",
+  "milestone_ref",
+  "amenity",
+  "room_type",
+  "col_tags2",
+  "time_of_day",
+  "orientation",
+  "tags",
+  "rights_section",
+  "source",
+  "rights_expiry",
+  "rights_expired",
+  "col_rights",
+  "use_internal",
+  "use_website",
+  "use_social",
+  "use_ads",
+  "col_rights2",
+  "artists_impression",
+  "people_present",
+  "consent_obtained",
+  "consent_customer",
+  "consent_document",
+  "approval_section",
+  "status",
+  "is_hero",
+  "sort_order",
+  "col_approval",
+  "approved_by",
+  "approved_on",
+  "uploaded_via",
+  "usage_section",
+  "usage_count",
+  "last_used_on",
+  "processing_section",
+  "processing_status",
+  "processing_error",
+  "low_resolution",
+  "duplicate_of",
+  "col_proc",
+  "width",
+  "height",
+  "file_size_kb",
+  "dhash",
+  "col_proc2",
+  "taken_on",
+  "gps_latitude",
+  "gps_longitude",
+  "ai_suggested_tags",
+  "renditions"
+ ],
+ "fields": [
+  {
+   "default": "GAL-.YYYY.-.#####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "options": "GAL-.YYYY.-.#####",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "media_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title"
+  },
+  {
+   "default": "Photo",
+   "fieldname": "media_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Media Type",
+   "options": "Photo\nRender\nDrone\nSite Progress\nVideo\n360\nFloor Plan\nAmenity\nLocation\nLifestyle\nEvent\nDocument",
+   "reqd": 1
+  },
+  {
+   "fieldname": "file",
+   "fieldtype": "Attach",
+   "label": "File"
+  },
+  {
+   "depends_on": "eval:in_list(['Video','360','Drone'], doc.media_type)",
+   "fieldname": "video_url",
+   "fieldtype": "Data",
+   "label": "Video URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "col_media",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "preview",
+   "fieldtype": "Image",
+   "label": "Preview",
+   "options": "file"
+  },
+  {
+   "fieldname": "tags_section",
+   "fieldtype": "Section Break",
+   "label": "Tags"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Data",
+   "label": "Building"
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Product",
+   "options": "Project Product"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "label": "Unit",
+   "options": "Property Unit"
+  },
+  {
+   "fieldname": "col_tags",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Links to Construction Milestone from Phase 5",
+   "fieldname": "milestone_ref",
+   "fieldtype": "Data",
+   "label": "Construction milestone"
+  },
+  {
+   "fieldname": "amenity",
+   "fieldtype": "Link",
+   "label": "Amenity",
+   "options": "Amenity"
+  },
+  {
+   "fieldname": "room_type",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Room Type",
+   "options": "\nLiving\nDining\nKitchen\nBedroom\nBathroom\nBalcony\nLobby\nPool\nGym\nGarden\nRooftop\nExterior\nAerial\nNeighbourhood\nOther"
+  },
+  {
+   "fieldname": "col_tags2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "time_of_day",
+   "fieldtype": "Select",
+   "label": "Time Of Day",
+   "options": "\nDay\nDusk\nNight"
+  },
+  {
+   "fieldname": "orientation",
+   "fieldtype": "Select",
+   "label": "Orientation",
+   "options": "\nLandscape\nPortrait\nSquare",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tags",
+   "fieldtype": "Table MultiSelect",
+   "label": "Tags",
+   "options": "Gallery Item Tag"
+  },
+  {
+   "fieldname": "rights_section",
+   "fieldtype": "Section Break",
+   "label": "Rights & accuracy"
+  },
+  {
+   "default": "Own Photographer",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Architect Render\nOwn Photographer\nSite Engineer\nDrone Vendor\nCustomer\nStock\nOther",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rights_expiry",
+   "fieldtype": "Date",
+   "label": "Usage rights expire on"
+  },
+  {
+   "fieldname": "rights_expired",
+   "fieldtype": "Check",
+   "label": "Rights Expired",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_rights",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "use_internal",
+   "fieldtype": "Check",
+   "label": "Internal"
+  },
+  {
+   "fieldname": "use_website",
+   "fieldtype": "Check",
+   "label": "Website"
+  },
+  {
+   "fieldname": "use_social",
+   "fieldtype": "Check",
+   "label": "Social"
+  },
+  {
+   "fieldname": "use_ads",
+   "fieldtype": "Check",
+   "label": "Ads"
+  },
+  {
+   "fieldname": "col_rights2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Adds the disclaimer wherever the image is used",
+   "fieldname": "artists_impression",
+   "fieldtype": "Check",
+   "label": "Artist's impression"
+  },
+  {
+   "fieldname": "people_present",
+   "fieldtype": "Check",
+   "label": "People in the image"
+  },
+  {
+   "depends_on": "people_present",
+   "fieldname": "consent_obtained",
+   "fieldtype": "Check",
+   "label": "Consent obtained"
+  },
+  {
+   "depends_on": "people_present",
+   "fieldname": "consent_customer",
+   "fieldtype": "Link",
+   "label": "Consent from customer",
+   "options": "Customer"
+  },
+  {
+   "depends_on": "people_present",
+   "fieldname": "consent_document",
+   "fieldtype": "Attach",
+   "label": "Consent Document"
+  },
+  {
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "default": "Uploaded",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Uploaded\nApproved\nArchived"
+  },
+  {
+   "fieldname": "is_hero",
+   "fieldtype": "Check",
+   "label": "Hero image"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort Order"
+  },
+  {
+   "fieldname": "col_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "default": "Desk",
+   "fieldname": "uploaded_via",
+   "fieldtype": "Select",
+   "label": "Uploaded Via",
+   "options": "Desk\nZIP Import\nDrive Import\nMobile",
+   "read_only": 1
+  },
+  {
+   "fieldname": "usage_section",
+   "fieldtype": "Section Break",
+   "label": "Usage"
+  },
+  {
+   "fieldname": "usage_count",
+   "fieldtype": "Int",
+   "label": "Usage Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_used_on",
+   "fieldtype": "Date",
+   "label": "Last Used On",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "processing_section",
+   "fieldtype": "Section Break",
+   "label": "Processing"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "processing_status",
+   "fieldtype": "Select",
+   "label": "Processing Status",
+   "options": "Pending\nProcessing\nDone\nFailed\nSkipped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "processing_error",
+   "fieldtype": "Small Text",
+   "label": "Processing Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "low_resolution",
+   "fieldtype": "Check",
+   "label": "Too small for Ads",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duplicate_of",
+   "fieldtype": "Link",
+   "label": "Duplicate Of",
+   "options": "Gallery Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_proc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "width",
+   "fieldtype": "Int",
+   "label": "Width",
+   "read_only": 1
+  },
+  {
+   "fieldname": "height",
+   "fieldtype": "Int",
+   "label": "Height",
+   "read_only": 1
+  },
+  {
+   "fieldname": "file_size_kb",
+   "fieldtype": "Int",
+   "label": "File size (KB)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dhash",
+   "fieldtype": "Data",
+   "label": "Perceptual hash",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_proc2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "taken_on",
+   "fieldtype": "Datetime",
+   "label": "Taken On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gps_latitude",
+   "fieldtype": "Float",
+   "label": "Gps Latitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gps_longitude",
+   "fieldtype": "Float",
+   "label": "Gps Longitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ai_suggested_tags",
+   "fieldtype": "Small Text",
+   "label": "AI suggested tags (confirm manually)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "renditions",
+   "fieldtype": "Table",
+   "label": "Renditions",
+   "options": "Gallery Rendition",
+   "read_only": 1
+  }
+ ],
+ "image_field": "file",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Gallery Item",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estate Catalogue Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Creative",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "project,media_type,status",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

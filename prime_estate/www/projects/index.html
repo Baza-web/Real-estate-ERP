@@ -1,0 +1,65 @@
+{% extends "templates/web.html" %}
+{% from "templates/includes/pe_icons.html" import icon %}
+
+{% block head_include %}
+{{ super() }}
+<link rel="preload" href="/assets/prime_estate/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/prime_estate/css/estate.css">
+{% endblock %}
+
+{% block navbar %}
+{% set nav_links = [{"href": "#projects", "label": _("Projects")}] %}
+{% include "templates/includes/pe_nav.html" %}
+{% endblock %}
+
+{% block content %}
+<main>
+	<section class="pe-index-hero pe-on-dark">
+		<div class="pe-wrap">
+			<div class="pe-eyebrow">{{ _("Homes · Apartments · Land") }}</div>
+			<h1>{{ _("Places to") }} <em>{{ _("belong") }}</em></h1>
+			<p class="pe-lead" style="color:rgba(255,255,255,.75)">{{ _("Explore our developments across Sri Lanka, with live prices and availability.") }}</p>
+		</div>
+	</section>
+
+	<section class="pe-section" id="projects">
+		<div class="pe-wrap">
+			<div class="pe-project-cards" data-reveal-group>
+				{% for p in projects %}
+				<a class="pe-project-card" href="/{{ p.route }}">
+					{% if p.cover_url %}<img loading="lazy" src="{{ p.cover_url }}" alt="">{% endif %}
+					<div class="pe-project-card-body">
+						<div style="display:flex;gap:.4rem;flex-wrap:wrap">
+							<span class="pe-chip pe-chip-glass">{{ p.project_type }}</span>
+							<span class="pe-chip pe-chip-glass">{{ p.status }}</span>
+						</div>
+						<h2>{{ p.project_name }}</h2>
+						{% if p.tagline %}<p style="margin:0;color:rgba(255,255,255,.8);font-size:.95rem">{{ p.tagline }}</p>{% endif %}
+						<div class="pe-card-meta">
+							<div>
+								{% if p.price_from %}<div style="font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;opacity:.7">{{ _("From") }}</div>
+								<div class="pe-card-price">{{ frappe.utils.fmt_money(p.price_from, currency=p.currency or "LKR", precision=0) }}</div>{% endif %}
+								<div style="opacity:.75">{{ icon("map-pin", "pe-icon") }} {{ p.city or p.district or "" }}{% if p.total_units %} · {{ p.available_units }} {{ _("available") }}{% endif %}</div>
+							</div>
+							<span class="pe-arrow">{{ icon("arrow-up-right") }}</span>
+						</div>
+					</div>
+				</a>
+				{% else %}
+				<p>{{ _("No projects published yet.") }}</p>
+				{% endfor %}
+			</div>
+			{% if any_ai %}<p class="pe-disclaimer-light">{{ icon("sparkles") }} {{ disclaimer }}</p>{% endif %}
+		</div>
+	</section>
+</main>
+{% endblock %}
+
+{% block footer %}
+{% include "templates/includes/pe_footer.html" %}
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script src="/assets/prime_estate/js/estate.js" defer></script>
+{% endblock %}
