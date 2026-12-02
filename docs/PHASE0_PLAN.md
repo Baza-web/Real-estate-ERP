@@ -188,3 +188,17 @@ The plan comes from the product's **Floor Plan Model** JSON (`services/floorplan
 format: rooms, doors, windows in metres). Until a real plan is entered the system draws an indicative
 layout from bedrooms, bathrooms and area, and labels it "Indicative layout · final plan to follow".
 Plots have no floor plan.
+
+### Furnished interiors and walking inside
+
+The 3D floor plan is furnished per room type (sofa with cushions, rugs, TV, dining set, beds with
+bedside lamps, kitchen with island and stools, bathroom fittings, balcony seating, plants, wall art),
+with plank and tile floor textures and warm lamp light. Accent colours vary by home type.
+
+Moving around:
+- **Dollhouse**: drag to rotate, click a room (or its shortcut) to zoom in on it.
+- **Walk inside**: full-height walls, ceilings and a daytime sky outside. Move the cursor towards an edge
+  to look that way, click the floor to walk there, scroll or use the arrow keys to step, drag for a
+  direct look. Room shortcuts walk to a standing point in each room and face into it.
+- **Auto tour**: glides room to room, turning slowly; any click stops it.
+- "Price & details" reopens the panel, which hides itself while walking.

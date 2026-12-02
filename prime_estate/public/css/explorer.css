@@ -128,3 +128,14 @@
 .pe-x-planbar .pe-x-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: min(60vw, 720px); }
 .pe-x-actions .pe-btn-dark { flex: 1 1 100%; justify-content: center; }
 @media (min-width: 761px) { .pe-x.is-panel-open .pe-x-planbar { right: calc(min(380px, 100% - 24px) + 24px); } }
+
+/* plan navigation: room shortcuts and hints */
+.pe-x-rooms { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 3; display: flex; gap: .4rem; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; padding: .45rem; border-radius: 999px; background: rgb(28 25 23 / .62); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(12px); }
+.pe-x-rooms::-webkit-scrollbar { display: none; }
+.pe-x-rooms .pe-x-chip { min-height: 34px; font-size: .76rem; }
+.pe-x-planhint { bottom: 14px; display: block; }
+.pe-x-cta { background: var(--pe-gold, #d4a84b); border-color: var(--pe-gold, #d4a84b); color: #1c1917 !important; font-weight: 600; }
+.pe-x-cta:hover { background: #e0b95e; }
+.pe-x.is-plan .pe-x-legend { display: none; }
+@media (min-width: 761px) { .pe-x.is-panel-open .pe-x-rooms, .pe-x.is-panel-open .pe-x-planhint { left: calc((100% - 404px) / 2); max-width: calc(100% - 440px); } }
+@media (max-width: 760px) { .pe-x-rooms { bottom: 10px; border-radius: 16px; } .pe-x.is-panel-open .pe-x-rooms { display: none; } }
