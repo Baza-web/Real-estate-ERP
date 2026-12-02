@@ -86,3 +86,15 @@ bench --site dev.localhost run-tests --app prime_estate
   [charlie947/social-media-skills](https://github.com/charlie947/social-media-skills) (MIT).
 
 Proprietary — © BAZA Group.
+
+## Phase 1 — Foundation
+
+Buildings and floors, a guarded unit status machine with atomic holds and an insert-only audit trail, Sri Lanka settings (dated tax and payroll rates, foreign ownership rules, districts), accounting dimensions per unit and building, and a 4-second live explorer. See `docs/PHASE1_PLAN.md`.
+
+After creating your company: `bench --site <site> execute prime_estate.sri_lanka.accounts.setup_company --args "['<Company>']"`.
+
+All seeded Sri Lankan rates are unverified starting values. Have an adviser confirm them before use.
+
+## Continuing the build
+
+`docs/MASTER_PROMPT.md` is the single prompt for all remaining phases. Paste it into Claude Code and add "Build Phase N."

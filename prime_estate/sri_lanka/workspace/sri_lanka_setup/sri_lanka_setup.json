@@ -1,0 +1,65 @@
+{
+ "app": "prime_estate",
+ "charts": [],
+ "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Sri Lanka setup</b></span>\", \"col\": 12}}, {\"id\": \"p1\", \"type\": \"paragraph\", \"data\": {\"text\": \"Rates and rules are dated. Add a new row when something changes, and tick Verified once an adviser has confirmed it.\", \"col\": 12}}, {\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tax settings\", \"col\": 3}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payroll settings\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Foreign ownership rules\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Districts\", \"col\": 3}}]",
+ "creation": "2026-12-03 09:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "landmark",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Sri Lanka Setup",
+ "links": [],
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sri Lanka",
+ "name": "Sri Lanka Setup",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [],
+ "sequence_id": 31.0,
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "LK Tax Setting",
+   "label": "Tax settings",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "LK Payroll Setting",
+   "label": "Payroll settings",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Foreign Ownership Rule",
+   "label": "Foreign ownership rules",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "LK District",
+   "label": "Districts",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  }
+ ],
+ "standard": 1,
+ "title": "Sri Lanka Setup",
+ "type": "Workspace"
+}

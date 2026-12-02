@@ -16,6 +16,8 @@
   "list_price",
   "col_unit2",
   "building",
+  "building_name",
+  "floor_ref",
   "floor",
   "details_section",
   "carpet_area",
@@ -64,13 +66,15 @@
   },
   {
    "default": "Available",
-   "description": "Phase 0: set manually. Phase 1 replaces this with the controlled status machine.",
+   "description": "Changed only through the status actions (Hold, Reserve, Book…). Every change is logged.",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Available\nHeld\nReserved\nBooked\nAgreement Signed\nRegistered\nHanded Over\nBlocked"
+   "no_copy": 1,
+   "options": "Available\nHeld\nReserved\nBooked\nAgreement Signed\nRegistered\nHanded Over\nBlocked\nCancelled",
+   "read_only": 1
   },
   {
    "default": "LKR",
@@ -92,13 +96,30 @@
   },
   {
    "fieldname": "building",
-   "fieldtype": "Data",
-   "label": "Building"
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "Building"
   },
   {
+   "fetch_from": "building.building_name",
+   "fieldname": "building_name",
+   "fieldtype": "Data",
+   "label": "Building Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "floor_ref",
+   "fieldtype": "Link",
+   "label": "Floor",
+   "options": "Floor"
+  },
+  {
+   "fetch_from": "floor_ref.floor_number",
    "fieldname": "floor",
    "fieldtype": "Int",
-   "label": "Floor"
+   "label": "Floor number",
+   "read_only": 1
   },
   {
    "fieldname": "details_section",

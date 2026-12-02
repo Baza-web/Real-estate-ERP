@@ -1,0 +1,21 @@
+{
+ "app": "prime_estate",
+ "creation": "2026-12-03 09:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Desktop Icon",
+ "hidden": 0,
+ "icon": "landmark",
+ "icon_type": "Link",
+ "idx": 2,
+ "label": "Sri Lanka Setup",
+ "link_to": "Sri Lanka Setup",
+ "link_type": "Workspace Sidebar",
+ "modified": "2026-12-03 09:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "Sri Lanka Setup",
+ "owner": "Administrator",
+ "parent_icon": "",
+ "restrict_removal": 0,
+ "roles": [],
+ "standard": 1
+}

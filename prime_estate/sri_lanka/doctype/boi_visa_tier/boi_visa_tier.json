@@ -1,0 +1,57 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "location",
+  "buyer_type",
+  "min_investment_usd",
+  "visa_years"
+ ],
+ "fields": [
+  {
+   "fieldname": "location",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Location",
+   "options": "Urban\nSuburban\nAny"
+  },
+  {
+   "default": "Individual",
+   "fieldname": "buyer_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Buyer Type",
+   "options": "Individual\nCompany"
+  },
+  {
+   "fieldname": "min_investment_usd",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Minimum investment (USD)"
+  },
+  {
+   "fieldname": "visa_years",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Visa Years"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sri Lanka",
+ "name": "BOI Visa Tier",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

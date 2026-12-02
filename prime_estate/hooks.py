@@ -34,6 +34,9 @@ scheduler_events = {
 	"daily": [
 		"prime_estate.services.media.flag_expired_rights",
 	],
+	"cron": {
+		"*/5 * * * *": ["prime_estate.services.unit_status.expire_holds"],
+	},
 }
 
 website_route_rules = [

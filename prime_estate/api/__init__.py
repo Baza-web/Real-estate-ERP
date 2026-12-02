@@ -80,3 +80,9 @@ def explorer_data(project):
 def explorer_status(project):
 	"""Light payload polled by the 3D explorer to keep availability live."""
 	return explorer.get_explorer_status(project)
+
+
+@frappe.whitelist(allow_guest=True)
+def explorer_version(project):
+	"""Change stamp for the 3D explorer's fast polling."""
+	return explorer.get_explorer_version(project)

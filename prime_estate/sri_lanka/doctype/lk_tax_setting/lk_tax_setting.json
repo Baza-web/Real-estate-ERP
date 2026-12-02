@@ -1,0 +1,182 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "format:LKTAX-{effective_from}",
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "effective_from",
+  "verified",
+  "verified_by",
+  "notes",
+  "vat_section",
+  "vat_rate",
+  "vat_threshold_annual",
+  "vat_threshold_quarter",
+  "sscl_section",
+  "sscl_rate",
+  "sscl_threshold_annual",
+  "wht_section",
+  "wht_rent_rate",
+  "wht_service_rate",
+  "stamp_section",
+  "stamp_duty_slabs"
+ ],
+ "fields": [
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "verified",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Verified by a tax adviser"
+  },
+  {
+   "depends_on": "verified",
+   "fieldname": "verified_by",
+   "fieldtype": "Data",
+   "label": "Verified By"
+  },
+  {
+   "default": "Unverified: confirm with a Sri Lankan tax adviser before relying on these values.",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "vat_section",
+   "fieldtype": "Section Break",
+   "label": "VAT"
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "VAT rate"
+  },
+  {
+   "fieldname": "vat_threshold_annual",
+   "fieldtype": "Currency",
+   "label": "Registration threshold (per year)"
+  },
+  {
+   "fieldname": "vat_threshold_quarter",
+   "fieldtype": "Currency",
+   "label": "Registration threshold (per quarter)"
+  },
+  {
+   "fieldname": "sscl_section",
+   "fieldtype": "Section Break",
+   "label": "SSCL"
+  },
+  {
+   "fieldname": "sscl_rate",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "SSCL rate"
+  },
+  {
+   "fieldname": "sscl_threshold_annual",
+   "fieldtype": "Currency",
+   "label": "SSCL threshold (per year)"
+  },
+  {
+   "fieldname": "wht_section",
+   "fieldtype": "Section Break",
+   "label": "Withholding tax"
+  },
+  {
+   "fieldname": "wht_rent_rate",
+   "fieldtype": "Percent",
+   "label": "WHT on rent"
+  },
+  {
+   "fieldname": "wht_service_rate",
+   "fieldtype": "Percent",
+   "label": "WHT on service fees"
+  },
+  {
+   "fieldname": "stamp_section",
+   "fieldtype": "Section Break",
+   "label": "Stamp duty on property transfers"
+  },
+  {
+   "fieldname": "stamp_duty_slabs",
+   "fieldtype": "Table",
+   "label": "Stamp Duty Slabs",
+   "options": "LK Stamp Duty Slab"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sri Lanka",
+ "name": "LK Tax Setting",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Director",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Legal Officer",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
