@@ -536,6 +536,7 @@ def _gallery():
 				item.reload()
 				item.status = status
 				item.save()
+		_interior_ideas(project, spec, 1000 + p_index * 100)
 		# a collection and a shoot request per project
 		approved = frappe.get_all(
 			"Gallery Item", {"project": project, "status": "Approved"}, pluck="name", limit=6
@@ -582,6 +583,8 @@ SKIES = {
 
 def _placeholder(seed, project, label, tod, size=None, recompress=False):
 	"""Stylised architectural render used as demo media (clearly marked as a placeholder)."""
+	if label in INTERIORS and not recompress:
+		return _interior(seed, label, tod, size)
 	rnd = random.Random(seed)
 	w, h = size or (1920, 1280)
 	tod = tod if tod in SKIES else rnd.choice(["Day", "Dusk", "Night"])
@@ -670,6 +673,181 @@ def _placeholder(seed, project, label, tod, size=None, recompress=False):
 	if recompress:  # same picture, re-saved smaller: should be caught as a duplicate
 		img = img.resize((w // 2, h // 2))
 	return img
+
+
+INTERIORS = {"Living", "Kitchen", "Bedroom", "Bathroom", "Dining", "Lobby", "Gym"}
+WALLS = [(236, 229, 218), (224, 228, 226), (232, 222, 210), (214, 220, 212), (240, 234, 226)]
+ACCENTS = [(161, 98, 7), (47, 93, 67), (58, 80, 120), (150, 70, 60), (90, 80, 70)]
+
+
+def _interior(seed, label, tod, size=None):
+	"""Stylised interior render (room, window, furniture) used as demo "interior ideas"."""
+	rnd = random.Random(seed * 7 + 3)
+	w, h = size or (1920, 1280)
+	tod = tod if tod in SKIES else "Day"
+	wall, accent = WALLS[seed % len(WALLS)], ACCENTS[seed % len(ACCENTS)]
+	shade = 1.0 if tod == "Day" else 0.8 if tod == "Dusk" else 0.55
+	wall = tuple(int(c * shade) for c in wall)
+	img = Image.new("RGB", (w, h), wall)
+	d = ImageDraw.Draw(img)
+	floor_y = int(h * 0.68)
+	wood = tuple(int(c * shade) for c in (172, 132, 94))
+	d.rectangle([0, floor_y, w, h], fill=wood)
+	for x in range(-w, w * 2, w // 14):  # floorboards in perspective
+		d.line(
+			[(w // 2 + (x - w // 2) // 3, floor_y), (x, h)], fill=tuple(int(c * 0.88) for c in wood), width=3
+		)
+	d.rectangle([0, floor_y - 10, w, floor_y], fill=tuple(int(c * 0.9) for c in wall))
+	# window with sky
+	wx = int(w * rnd.uniform(0.08, 0.5))
+	ww, wh = int(w * rnd.uniform(0.3, 0.42)), int(h * 0.46)
+	wy = int(h * 0.1)
+	top, _mid, low = SKIES[tod]
+	for y in range(wh):
+		t = y / wh
+		c = tuple(int(top[k] + (low[k] - top[k]) * t) for k in range(3))
+		d.line([(wx, wy + y), (wx + ww, wy + y)], fill=c)
+	for i in range(1, 3):
+		d.line([(wx + ww * i // 3, wy), (wx + ww * i // 3, wy + wh)], fill=(40, 38, 36), width=8)
+	d.rectangle([wx, wy, wx + ww, wy + wh], outline=(40, 38, 36), width=10)
+	# curtain
+	d.rectangle(
+		[wx + ww + 10, wy - 20, wx + ww + 10 + w // 22, floor_y - 10],
+		fill=tuple(int(c * 0.9) for c in accent),
+	)
+	fx = int(w * rnd.uniform(0.38, 0.52))  # furniture anchor
+	dark = (52, 48, 46)
+	if label == "Bedroom":
+		d.rounded_rectangle(
+			[fx, floor_y - h // 4, fx + w // 3, floor_y - h // 12], 30, fill=accent
+		)  # headboard
+		d.rounded_rectangle(
+			[fx - 20, floor_y - h // 8, fx + w // 3 + 20, floor_y + h // 9], 26, fill=(245, 242, 236)
+		)
+		d.rounded_rectangle(
+			[fx - 20, floor_y + h // 30, fx + w // 3 + 20, floor_y + h // 9],
+			20,
+			fill=tuple(int(c * 0.85) for c in accent),
+		)
+		for px in (fx + 40, fx + w // 6 + 20):
+			d.rounded_rectangle(
+				[px, floor_y - h // 9, px + w // 9, floor_y - h // 26], 22, fill=(255, 255, 255)
+			)
+		d.rectangle(
+			[fx + w // 3 + 50, floor_y - h // 14, fx + w // 3 + 50 + w // 14, floor_y + h // 14], fill=dark
+		)
+	elif label in ("Kitchen", "Dining"):
+		d.rectangle(
+			[0, floor_y - h // 5, w, floor_y], fill=tuple(int(c * 0.72) for c in wall)
+		)  # base cabinets
+		d.rectangle([0, floor_y - h // 5 - 14, w, floor_y - h // 5], fill=dark)
+		for x in range(40, w, w // 9):
+			d.line([(x, floor_y - h // 5 + 10), (x, floor_y - 10)], fill=dark, width=3)
+		d.rounded_rectangle(
+			[fx - w // 8, floor_y + h // 30, fx + w // 4, floor_y + h // 5], 14, fill=(250, 248, 244)
+		)  # island
+		d.rectangle([fx - w // 8, floor_y + h // 30, fx + w // 4, floor_y + h // 30 + 16], fill=dark)
+		for i in range(3):
+			lx = fx - w // 12 + i * (w // 9)
+			d.line([(lx, 0), (lx, h // 5)], fill=dark, width=4)
+			d.ellipse([lx - 34, h // 5 - 10, lx + 34, h // 5 + 46], fill=accent)
+	elif label == "Bathroom":
+		d.rounded_rectangle(
+			[fx, h // 6, fx + w // 5, h // 2], 40, fill=(200, 216, 224), outline=dark, width=6
+		)  # mirror
+		d.rectangle([fx - 40, floor_y - h // 6, fx + w // 5 + 40, floor_y], fill=dark)
+		d.rounded_rectangle(
+			[fx + 20, floor_y - h // 5, fx + w // 5 - 20, floor_y - h // 6 + 10], 16, fill=(255, 255, 255)
+		)
+		d.rounded_rectangle(
+			[w // 12, floor_y - h // 12, w // 3, floor_y + h // 10],
+			60,
+			fill=(252, 252, 250),
+			outline=(210, 205, 200),
+			width=6,
+		)
+	else:  # Living / Lobby / Gym
+		d.rounded_rectangle(
+			[fx, floor_y - h // 6, fx + w // 3, floor_y + h // 22], 36, fill=accent
+		)  # sofa back
+		d.rounded_rectangle(
+			[fx - 30, floor_y - h // 14, fx + w // 3 + 30, floor_y + h // 12],
+			30,
+			fill=tuple(min(255, int(c * 1.15)) for c in accent),
+		)
+		for i in range(3):
+			cx = fx + 30 + i * (w // 10)
+			d.rounded_rectangle(
+				[cx, floor_y - h // 8, cx + w // 12, floor_y - h // 40], 22, fill=(246, 240, 230)
+			)
+		d.ellipse([fx - w // 5, floor_y + h // 9, fx + w // 8, floor_y + h // 5], fill=dark)  # coffee table
+		lx = fx + w // 3 + w // 14
+		d.line([(lx, floor_y + 20), (lx, h // 3)], fill=dark, width=8)  # floor lamp
+		d.polygon(
+			[(lx - 60, h // 3 + 70), (lx + 60, h // 3 + 70), (lx + 36, h // 3 - 20), (lx - 36, h // 3 - 20)],
+			fill=(250, 226, 170),
+		)
+		d.rectangle(
+			[w // 16, h // 5, w // 16 + w // 9, h // 5 + h // 5],
+			outline=dark,
+			width=8,
+			fill=tuple(int(c * 0.8) for c in accent),
+		)
+	# plant
+	px = int(w * 0.92)
+	d.rectangle([px - 34, floor_y - 10, px + 34, floor_y + 80], fill=dark)
+	for ang in range(200, 350, 22):
+		ex, ey = (
+			px + int(170 * math.cos(math.radians(ang))),
+			floor_y - 10 + int(260 * math.sin(math.radians(ang))),
+		)
+		d.line([(px, floor_y - 10), (ex, ey)], fill=(47, 93, 67), width=16)
+	try:
+		font = ImageFont.load_default(size=max(14, w // 80))
+	except TypeError:
+		font = ImageFont.load_default()
+	d.text((w - 24, h - 24), f"Demo image · {label}", fill=(255, 255, 255), font=font, anchor="rb")
+	return img
+
+
+def _interior_ideas(project, spec, start_seed):
+	"""Three interior renders per home type, so every unit in the 3D explorer has interior ideas."""
+	n = 0
+	for pname, code, cat, *_rest in spec["products"]:
+		if cat == "Plot":
+			continue
+		for room, tod in (("Living", "Day"), ("Bedroom", "Dusk"), ("Kitchen", "Day")):
+			n += 1
+			f = frappe.get_doc(
+				{
+					"doctype": "File",
+					"file_name": f"idea-{code.lower()}-{room.lower()}-{start_seed}.jpg",
+					"content": _jpeg(_interior(start_seed + n, room, tod)),
+					"is_private": 0,
+				}
+			)
+			f.insert(ignore_permissions=True)
+			item = frappe.get_doc(
+				{
+					"doctype": "Gallery Item",
+					"title": f"{pname} — {room}",
+					"project": project,
+					"product": f"{project}-{code}",
+					"media_type": "Render",
+					"room_type": room,
+					"time_of_day": tod,
+					"file": f.file_url,
+					"source": "Architect Render",
+					"artists_impression": 1,
+					"use_internal": 1,
+					"use_website": 1,
+					"use_social": 1,
+				}
+			)
+			item.insert()
+			item.reload()
+			item.status = "Approved"
+			item.save()
 
 
 def reset_gallery():

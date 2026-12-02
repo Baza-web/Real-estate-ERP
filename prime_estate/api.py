@@ -2,7 +2,7 @@
 
 import frappe
 
-from prime_estate.services import picker
+from prime_estate.services import explorer, picker
 
 
 @frappe.whitelist()
@@ -68,3 +68,15 @@ def reprocess_gallery_item(name):
 	frappe.db.set_value("Gallery Item", name, "processing_status", "Pending", update_modified=False)
 	enqueue_processing(name)
 	return "queued"
+
+
+@frappe.whitelist(allow_guest=True)
+def explorer_data(project):
+	"""Public payload for the 3D explorer: units with public status, products and interior ideas."""
+	return explorer.get_explorer_data(project)
+
+
+@frappe.whitelist(allow_guest=True)
+def explorer_status(project):
+	"""Light payload polled by the 3D explorer to keep availability live."""
+	return explorer.get_explorer_status(project)

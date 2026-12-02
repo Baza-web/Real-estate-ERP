@@ -35,3 +35,7 @@ scheduler_events = {
 		"prime_estate.services.media.flag_expired_rights",
 	],
 }
+
+website_route_rules = [
+	{"from_route": "/explore/<slug>", "to_route": "explore"},
+]

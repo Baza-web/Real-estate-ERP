@@ -37,6 +37,9 @@ phases; each phase lands on its own branch and is merged after review.
   licensed for the channel, not expired and consented; adds the disclaimer for artist's impressions and
   warns when an image was used too often recently.
 - **Gallery Usage**, **Gallery Collection**, **Gallery Import** (ZIP bulk upload), **Shoot Request**.
+- **3D explorer**: a live 3D model of every project, built from its units and coloured by availability.
+  Clients tap a unit for price, details and interior ideas; changes in the ERP appear within seconds.
+  Open it on the project page or at `/explore/<project-slug>`.
 - Roles: **Estate Catalogue Manager**, **Creative**.
 
 ## Design system

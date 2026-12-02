@@ -17,11 +17,12 @@
 <link rel="preload" href="/assets/prime_estate/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/prime_estate/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/prime_estate/css/estate.css">
+{% if show_explorer %}<link rel="stylesheet" href="/assets/prime_estate/css/explorer.css">{% endif %}
 {% if hero_url %}<link rel="preload" as="image" href="{{ hero_url }}">{% endif %}
 {% endblock %}
 
 {% block navbar %}
-{% set nav_links = [{"href": "#homes", "label": _("Homes")}, {"href": "#amenities", "label": _("Amenities")},
+{% set nav_links = [{"href": "#homes", "label": _("Homes")}, {"href": "#explore", "label": _("3D view")}, {"href": "#amenities", "label": _("Amenities")},
 	{"href": "#gallery", "label": _("Gallery")}, {"href": "#location", "label": _("Location")}] %}
 {% set nav_cta = {"href": "#enquire", "label": _("Enquire")} %}
 {% set brand_name = brand %}
@@ -46,7 +47,8 @@
 		{% if tagline %}<p class="pe-tagline">{{ tagline }}</p>{% endif %}
 		<div class="pe-hero-actions">
 			<a class="pe-btn pe-btn-gold" href="#homes">{{ _("Explore homes") }} {{ icon("arrow-right") }}</a>
-			{% if brochure %}<a class="pe-btn pe-btn-ghost" href="{{ brochure }}">{{ icon("download") }} {{ _("Brochure") }}</a>
+			{% if show_explorer %}<a class="pe-btn pe-btn-ghost" href="#explore">{{ icon("building-2") }} {{ _("Explore in 3D") }}</a>
+			{% elif brochure %}<a class="pe-btn pe-btn-ghost" href="{{ brochure }}">{{ icon("download") }} {{ _("Brochure") }}</a>
 			{% else %}<a class="pe-btn pe-btn-ghost" href="#gallery">{{ icon("images") }} {{ _("View gallery") }}</a>{% endif %}
 		</div>
 		<div class="pe-stats" role="list">
@@ -139,6 +141,24 @@
 			{% endfor %}
 		</div>
 		{% if products | selectattr("cover_is_ai") | list %}<p class="pe-disclaimer-light">{{ icon("sparkles") }} {{ disclaimer }}</p>{% endif %}
+	</div>
+</section>
+{% endif %}
+
+<!-- ============================================================ 3D EXPLORER -->
+{% if show_explorer %}
+<section class="pe-section" id="explore" style="padding-top:0">
+	<div class="pe-wrap">
+		<div class="pe-section-head">
+			<div>
+				<div class="pe-eyebrow">{{ _("Live 3D view") }}</div>
+				<h2>{{ _("Pick your unit") }} <em>{{ _("in 3D") }}</em></h2>
+			</div>
+			<p class="pe-lead" style="margin:0;max-width:44ch">{{ _("Rotate the model, tap any unit to see its price, details and interior ideas. Availability comes straight from our sales system.") }}</p>
+		</div>
+		<div id="pe-explorer" data-project="{{ name }}" data-full="/explore/{{ route.split('/')[-1] }}">
+			<noscript><p class="pe-lead">{{ _("Turn on JavaScript to explore the project in 3D.") }}</p></noscript>
+		</div>
 	</div>
 </section>
 {% endif %}
@@ -282,4 +302,19 @@
 {% block script %}
 {{ super() }}
 <script src="/assets/prime_estate/js/estate.js" defer></script>
+{% if show_explorer %}
+<script type="module">
+	const el = document.getElementById("pe-explorer");
+	if (el) {
+		el.classList.add("pe-x");
+		const io = new IntersectionObserver(async (entries) => {
+			if (!entries[0].isIntersecting) return;
+			io.disconnect();
+			const { mount } = await import("/assets/prime_estate/js/explorer.js");
+			mount(el);
+		}, { rootMargin: "400px" });
+		io.observe(el);
+	}
+</script>
+{% endif %}
 {% endblock %}

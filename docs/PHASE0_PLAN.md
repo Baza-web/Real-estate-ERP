@@ -130,3 +130,29 @@ erDiagram
 - **Smart crop quality**: Phase 0 uses an edge-energy centre-of-interest; may cut subjects on unusual renders. Mitigation: manual crop override per rendition (Phase 3b picker).
 - **Consent data is personal data** (PDPA from 1 Jan 2027): consent docs stored as private files; access limited to catalogue managers.
 - **Price-from correctness** depends on Phase 1 unit status rules; Phase 0 treats only `Available` units as sellable.
+
+## 6. 3D explorer (added to Phase 0)
+
+Every project gets a live 3D model that clients open from the project page (`#explore`) or full screen at
+`/explore/<project-slug>`. Staff open it from the **View → 3D Explorer** button on the project form.
+
+- **Model**: generated from the project's `Property Unit` records, so no 3D file is needed to start.
+  Apartments become towers (building → floor → unit, widths proportional to area), land becomes plots,
+  housing and villas become houses on plots.
+- **Live availability**: units are coloured Available / Reserved / Sold. The page polls
+  `prime_estate.api.explorer_status` every 15 seconds, so a status or price change in the ERP shows for
+  clients without a reload.
+- **Unit panel**: price (Available units only), tower, floor, size, bedrooms, facing, interior ideas from
+  the Project Gallery (website-approved media for that product), similar available units, an Enquire
+  button (WhatsApp when `sales_whatsapp` is set) and a shareable link (`?unit=<code>`).
+- **Filters**: home type, available only, floor. A **Grid** view (stacking chart) is keyboard accessible
+  and is the automatic fallback when WebGL is unavailable.
+- **Public data only** (`services/explorer.py`): internal statuses are folded (Held → Reserved, Blocked →
+  Not released), prices are sent only for Available units, and unpublished projects are hidden from guests.
+- **Settings** on Development Project → Website: `Show 3D explorer`, `Sales WhatsApp number`.
+- **Vendor**: `public/js/vendor/three.bundle.min.js` is three.js r187 (MIT) with OrbitControls,
+  tree-shaken with esbuild from an entry file that re-exports the classes `explorer.js` uses.
+
+Later phases replace the generated massing with the architect's model (GLB/IFC, mesh ↔ unit mapping),
+add the 3D floor-plan walkthrough (`floorplan_engine`, Phase 3), and switch polling to realtime
+events once holds exist (Phase 1–2).

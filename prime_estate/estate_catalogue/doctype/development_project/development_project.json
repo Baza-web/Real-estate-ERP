@@ -85,6 +85,8 @@
   "tab_website",
   "web_section",
   "published",
+  "explorer_enabled",
+  "sales_whatsapp",
   "route",
   "col_web",
   "meta_title",
@@ -511,6 +513,19 @@
    "fieldname": "published",
    "fieldtype": "Check",
    "label": "Publish on website"
+  },
+  {
+   "default": "1",
+   "description": "Clients see a live 3D model of the project built from its units, with availability and interior ideas.",
+   "fieldname": "explorer_enabled",
+   "fieldtype": "Check",
+   "label": "Show 3D explorer"
+  },
+  {
+   "description": "International format, digits only (e.g. 9477xxxxxxx). Used by the Enquire button in the 3D explorer.",
+   "fieldname": "sales_whatsapp",
+   "fieldtype": "Data",
+   "label": "Sales WhatsApp number"
   },
   {
    "fieldname": "route",

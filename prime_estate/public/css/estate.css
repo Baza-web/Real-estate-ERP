@@ -49,6 +49,7 @@ body.pe-site { background: var(--pe-bg); color: var(--pe-fg); font-family: var(-
 .pe-site a { color: inherit; }
 .pe-site :focus-visible { outline: 2px solid var(--pe-ring); outline-offset: 3px; border-radius: 6px; }
 .pe-wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+.pe-site section[id] { scroll-margin-top: 92px; }
 .pe-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--pe-accent); }
 .pe-on-dark .pe-eyebrow { color: var(--pe-gold); }
 .pe-section { padding-block: var(--pe-space-3xl); }

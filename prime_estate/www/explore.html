@@ -1,0 +1,27 @@
+{% extends "templates/web.html" %}
+
+{% block head_include %}
+{{ super() }}
+<link rel="stylesheet" href="/assets/prime_estate/css/estate.css">
+<link rel="stylesheet" href="/assets/prime_estate/css/explorer.css">
+<link rel="modulepreload" href="/assets/prime_estate/js/vendor/three.bundle.min.js">
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<main>
+	<h1 class="sr-only">{{ title }}</h1>
+	<div id="pe-explorer" class="pe-x pe-x-full" data-project="{{ project.name }}" data-back="/{{ project.route }}"></div>
+</main>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script type="module">
+	import { mount } from "/assets/prime_estate/js/explorer.js";
+	mount(document.getElementById("pe-explorer"));
+</script>
+{% endblock %}

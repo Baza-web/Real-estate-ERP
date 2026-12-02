@@ -134,6 +134,7 @@ class DevelopmentProject(WebsiteGenerator):
 				round(100 * (p.units_total - p.units_available) / p.units_total) if p.units_total else 0
 			)
 		context.products = products
+		context.show_explorer = bool(cint(self.explorer_enabled) and cint(self.total_units))
 
 		amenity_meta = {
 			a.name: a for a in frappe.get_all("Amenity", fields=["name", "icon", "description", "category"])
