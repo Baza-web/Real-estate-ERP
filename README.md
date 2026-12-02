@@ -94,3 +94,7 @@ Buildings and floors, a guarded unit status machine with atomic holds and an ins
 After creating your company: `bench --site <site> execute prime_estate.sri_lanka.accounts.setup_company --args "['<Company>']"`.
 
 All seeded Sri Lankan rates are unverified starting values. Have an adviser confirm them before use.
+
+## Continuing the build
+
+`docs/MASTER_PROMPT.md` is the single prompt for all remaining phases. Paste it into Claude Code and add "Build Phase N."
