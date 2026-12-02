@@ -1,0 +1,425 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "basics_section",
+  "project",
+  "product_name",
+  "product_code",
+  "col_basics",
+  "category",
+  "is_active",
+  "sort_order",
+  "layout_section",
+  "bedrooms",
+  "bathrooms",
+  "col_layout",
+  "balconies",
+  "maid_room",
+  "col_layout2",
+  "parking_slots",
+  "size_section",
+  "carpet_area_min",
+  "carpet_area_max",
+  "col_size",
+  "internal_area_min",
+  "internal_area_max",
+  "col_size2",
+  "super_area_min",
+  "super_area_max",
+  "col_size3",
+  "plot_extent_min",
+  "plot_extent_max",
+  "stock_section",
+  "currency",
+  "price_from",
+  "price_to",
+  "col_stock",
+  "units_total",
+  "units_available",
+  "availability_label",
+  "design_section",
+  "floor_plan_image",
+  "svg_plan",
+  "glb_model",
+  "col_design",
+  "tour_360_url",
+  "floor_plan_model",
+  "specs_section",
+  "specifications",
+  "finish_options",
+  "selling_section",
+  "ideal_buyer",
+  "highlights",
+  "payment_plan_examples",
+  "col_selling",
+  "marketing_description",
+  "marketing_description_si",
+  "marketing_description_ta"
+ ],
+ "fields": [
+  {
+   "fieldname": "basics_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "description": "e.g. Studio, 1 Bedroom, Penthouse, Plot – 10 perch, Villa Type A",
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Product Name",
+   "reqd": 1
+  },
+  {
+   "description": "Short code, e.g. STU, 1BR, 2BR, PH, P10",
+   "fieldname": "product_code",
+   "fieldtype": "Data",
+   "label": "Product Code",
+   "reqd": 1
+  },
+  {
+   "fieldname": "col_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Category",
+   "options": "Apartment\nPlot\nHouse\nVilla\nCommercial",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort Order"
+  },
+  {
+   "fieldname": "layout_section",
+   "fieldtype": "Section Break",
+   "label": "Layout"
+  },
+  {
+   "fieldname": "bedrooms",
+   "fieldtype": "Int",
+   "label": "Bedrooms"
+  },
+  {
+   "fieldname": "bathrooms",
+   "fieldtype": "Int",
+   "label": "Bathrooms"
+  },
+  {
+   "fieldname": "col_layout",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "balconies",
+   "fieldtype": "Int",
+   "label": "Balconies"
+  },
+  {
+   "fieldname": "maid_room",
+   "fieldtype": "Check",
+   "label": "Maid's room"
+  },
+  {
+   "fieldname": "col_layout2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "parking_slots",
+   "fieldtype": "Int",
+   "label": "Parking Slots"
+  },
+  {
+   "fieldname": "size_section",
+   "fieldtype": "Section Break",
+   "label": "Size"
+  },
+  {
+   "fieldname": "carpet_area_min",
+   "fieldtype": "Float",
+   "label": "Carpet area min (sq ft)"
+  },
+  {
+   "fieldname": "carpet_area_max",
+   "fieldtype": "Float",
+   "label": "Carpet area max (sq ft)"
+  },
+  {
+   "fieldname": "col_size",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "internal_area_min",
+   "fieldtype": "Float",
+   "label": "Internal area min (sq ft)"
+  },
+  {
+   "fieldname": "internal_area_max",
+   "fieldtype": "Float",
+   "label": "Internal area max (sq ft)"
+  },
+  {
+   "fieldname": "col_size2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "super_area_min",
+   "fieldtype": "Float",
+   "label": "Super area min (sq ft)"
+  },
+  {
+   "fieldname": "super_area_max",
+   "fieldtype": "Float",
+   "label": "Super area max (sq ft)"
+  },
+  {
+   "fieldname": "col_size3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "plot_extent_min",
+   "fieldtype": "Float",
+   "label": "Plot extent min (perches)"
+  },
+  {
+   "fieldname": "plot_extent_max",
+   "fieldtype": "Float",
+   "label": "Plot extent max (perches)"
+  },
+  {
+   "fieldname": "stock_section",
+   "fieldtype": "Section Break",
+   "label": "Price & stock (live from units)"
+  },
+  {
+   "default": "LKR",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "price_from",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price From",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "price_to",
+   "fieldtype": "Currency",
+   "label": "Price To",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_stock",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "units_total",
+   "fieldtype": "Int",
+   "label": "Units Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "units_available",
+   "fieldtype": "Int",
+   "label": "Units Available",
+   "read_only": 1
+  },
+  {
+   "fieldname": "availability_label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Availability",
+   "read_only": 1
+  },
+  {
+   "fieldname": "design_section",
+   "fieldtype": "Section Break",
+   "label": "Design"
+  },
+  {
+   "fieldname": "floor_plan_image",
+   "fieldtype": "Attach Image",
+   "label": "Floor Plan Image"
+  },
+  {
+   "fieldname": "svg_plan",
+   "fieldtype": "Attach",
+   "label": "SVG floor plan"
+  },
+  {
+   "fieldname": "glb_model",
+   "fieldtype": "Attach",
+   "label": "3D model (GLB)"
+  },
+  {
+   "fieldname": "col_design",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tour_360_url",
+   "fieldtype": "Data",
+   "label": "360° tour URL",
+   "options": "URL"
+  },
+  {
+   "description": "Rooms, walls, openings, objects — used by floorplan_engine (Phase 3).",
+   "fieldname": "floor_plan_model",
+   "fieldtype": "Code",
+   "label": "Floor Plan Model (JSON)",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "specs_section",
+   "fieldtype": "Section Break",
+   "label": "Specifications & finishes"
+  },
+  {
+   "fieldname": "specifications",
+   "fieldtype": "Table",
+   "label": "Specifications",
+   "options": "Product Specification"
+  },
+  {
+   "fieldname": "finish_options",
+   "fieldtype": "Table",
+   "label": "Finish / upgrade options",
+   "options": "Product Finish Option"
+  },
+  {
+   "fieldname": "selling_section",
+   "fieldtype": "Section Break",
+   "label": "Selling"
+  },
+  {
+   "fieldname": "ideal_buyer",
+   "fieldtype": "Select",
+   "label": "Ideal Buyer",
+   "options": "\nFirst home\nFamily\nInvestor\nDiaspora\nUpgrader\nRetirement"
+  },
+  {
+   "description": "One highlight per line",
+   "fieldname": "highlights",
+   "fieldtype": "Small Text",
+   "label": "Highlights"
+  },
+  {
+   "fieldname": "payment_plan_examples",
+   "fieldtype": "Small Text",
+   "label": "Payment Plan Examples"
+  },
+  {
+   "fieldname": "col_selling",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "marketing_description",
+   "fieldtype": "Text Editor",
+   "label": "Marketing description (EN)"
+  },
+  {
+   "fieldname": "marketing_description_si",
+   "fieldtype": "Text Editor",
+   "label": "Marketing description (SI)"
+  },
+  {
+   "fieldname": "marketing_description_ta",
+   "fieldtype": "Text Editor",
+   "label": "Marketing description (TA)"
+  }
+ ],
+ "image_field": "floor_plan_image",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Project Product",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estate Catalogue Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Creative",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "project,product_name,category",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "product_name",
+ "track_changes": 1
+}

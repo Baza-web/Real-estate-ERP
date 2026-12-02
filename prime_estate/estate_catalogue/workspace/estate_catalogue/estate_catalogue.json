@@ -1,0 +1,81 @@
+{
+ "app": "prime_estate",
+ "charts": [],
+ "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Projects, products & gallery</b></span>\", \"col\": 12}}, {\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Projects\", \"col\": 4}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Products\", \"col\": 4}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Units\", \"col\": 4}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Gallery\", \"col\": 4}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Collections\", \"col\": 4}}, {\"id\": \"s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Shoot Requests\", \"col\": 4}}]",
+ "creation": "2026-12-02 12:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "building-2",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Estate Catalogue",
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Estate Catalogue",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [],
+ "sequence_id": 30.0,
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Development Project",
+   "label": "Projects",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Project Product",
+   "label": "Products",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Property Unit",
+   "label": "Units",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Gallery Item",
+   "label": "Gallery",
+   "doc_view": "Image",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Gallery Collection",
+   "label": "Collections",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Shoot Request",
+   "label": "Shoot Requests",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  }
+ ],
+ "standard": 1,
+ "title": "Estate Catalogue",
+ "type": "Workspace"
+}

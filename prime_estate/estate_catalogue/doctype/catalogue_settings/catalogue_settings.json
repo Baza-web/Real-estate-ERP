@@ -1,0 +1,148 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "media_section",
+  "artists_impression_disclaimer",
+  "min_ad_width",
+  "min_ad_height",
+  "col_media",
+  "duplicate_hash_threshold",
+  "reuse_warning_count",
+  "reuse_warning_days",
+  "watermark_section",
+  "watermark_logo",
+  "watermark_opacity",
+  "ai_section",
+  "enable_ai_tagging",
+  "ai_model",
+  "ai_api_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "media_section",
+   "fieldtype": "Section Break",
+   "label": "Media rules"
+  },
+  {
+   "default": "Images are artist's impressions and for illustration purposes only.",
+   "fieldname": "artists_impression_disclaimer",
+   "fieldtype": "Small Text",
+   "label": "Artist's impression disclaimer"
+  },
+  {
+   "default": "1080",
+   "fieldname": "min_ad_width",
+   "fieldtype": "Int",
+   "label": "Minimum width for Ads (px)"
+  },
+  {
+   "default": "1080",
+   "fieldname": "min_ad_height",
+   "fieldtype": "Int",
+   "label": "Minimum height for Ads (px)"
+  },
+  {
+   "fieldname": "col_media",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "6",
+   "description": "Images whose 64-bit dHash differ by this many bits or fewer are flagged as duplicates.",
+   "fieldname": "duplicate_hash_threshold",
+   "fieldtype": "Int",
+   "label": "Duplicate threshold (dHash bits)"
+  },
+  {
+   "default": "3",
+   "fieldname": "reuse_warning_count",
+   "fieldtype": "Int",
+   "label": "Warn when used this many times"
+  },
+  {
+   "default": "30",
+   "fieldname": "reuse_warning_days",
+   "fieldtype": "Int",
+   "label": "…within this many days"
+  },
+  {
+   "fieldname": "watermark_section",
+   "fieldtype": "Section Break",
+   "label": "Watermark"
+  },
+  {
+   "fieldname": "watermark_logo",
+   "fieldtype": "Attach Image",
+   "label": "Watermark logo (PNG with transparency)"
+  },
+  {
+   "default": "60",
+   "fieldname": "watermark_opacity",
+   "fieldtype": "Percent",
+   "label": "Watermark opacity"
+  },
+  {
+   "fieldname": "ai_section",
+   "fieldtype": "Section Break",
+   "label": "AI tag suggestions"
+  },
+  {
+   "fieldname": "enable_ai_tagging",
+   "fieldtype": "Check",
+   "label": "Suggest tags with AI (human confirms)"
+  },
+  {
+   "default": "claude-sonnet-5-5",
+   "depends_on": "enable_ai_tagging",
+   "fieldname": "ai_model",
+   "fieldtype": "Data",
+   "label": "Model"
+  },
+  {
+   "depends_on": "enable_ai_tagging",
+   "fieldname": "ai_api_key",
+   "fieldtype": "Password",
+   "label": "Anthropic API key"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Catalogue Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estate Catalogue Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -1,0 +1,613 @@
+{
+ "actions": [],
+ "allow_guest_to_view": 1,
+ "allow_rename": 1,
+ "autoname": "field:project_name",
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tab_overview",
+  "identity_section",
+  "project_name",
+  "project_type",
+  "status",
+  "tagline",
+  "col_identity",
+  "brand",
+  "company",
+  "erp_project",
+  "launch_date",
+  "expected_completion",
+  "col_hero",
+  "hero_image",
+  "descriptions_section",
+  "short_description",
+  "short_description_si",
+  "short_description_ta",
+  "description",
+  "description_si",
+  "description_ta",
+  "commercials_section",
+  "currency",
+  "price_from",
+  "price_to",
+  "col_comm",
+  "total_units",
+  "available_units",
+  "sold_percent",
+  "col_comm2",
+  "payment_plans_offered",
+  "bank_partners",
+  "foreign_buyer_eligible",
+  "foreign_buyer_notes",
+  "tab_location",
+  "location_section",
+  "address",
+  "district",
+  "city",
+  "col_loc",
+  "latitude",
+  "longitude",
+  "site_boundary_geojson",
+  "why_section",
+  "why_location",
+  "distances",
+  "tab_facts",
+  "facts_section",
+  "land_extent_perches",
+  "number_of_buildings",
+  "number_of_floors",
+  "planned_units",
+  "col_facts",
+  "developer_name",
+  "architect",
+  "main_contractor",
+  "col_approvals",
+  "uda_status",
+  "boi_status",
+  "approvals_note",
+  "tab_features",
+  "amenities",
+  "selling_points",
+  "tab_docs",
+  "docs_section",
+  "brochure",
+  "price_sheet",
+  "col_docs",
+  "floor_plan_book",
+  "specification_sheet",
+  "col_docs2",
+  "tour_360_url",
+  "videos_section",
+  "videos",
+  "faqs",
+  "tab_website",
+  "web_section",
+  "published",
+  "route",
+  "col_web",
+  "meta_title",
+  "meta_description",
+  "og_image"
+ ],
+ "fields": [
+  {
+   "fieldname": "tab_overview",
+   "fieldtype": "Tab Break",
+   "label": "Overview"
+  },
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "bold": 1,
+   "fieldname": "project_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Project Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "project_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project Type",
+   "options": "Apartment\nLand\nHousing\nVilla\nMixed\nCommercial",
+   "reqd": 1
+  },
+  {
+   "default": "Upcoming",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Upcoming\nPre-launch\nLaunched\nUnder Construction\nCompleted\nSold Out"
+  },
+  {
+   "fieldname": "tagline",
+   "fieldtype": "Data",
+   "label": "Tagline"
+  },
+  {
+   "fieldname": "col_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Marketing brand (links to Creative Brand from Phase 3b)",
+   "fieldname": "brand",
+   "fieldtype": "Data",
+   "label": "Brand"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company"
+  },
+  {
+   "fieldname": "erp_project",
+   "fieldtype": "Link",
+   "label": "ERPNext Project (costing)",
+   "options": "Project",
+   "unique": 1
+  },
+  {
+   "fieldname": "launch_date",
+   "fieldtype": "Date",
+   "label": "Launch Date"
+  },
+  {
+   "fieldname": "expected_completion",
+   "fieldtype": "Date",
+   "label": "Expected Completion"
+  },
+  {
+   "fieldname": "col_hero",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hero_image",
+   "fieldtype": "Attach Image",
+   "label": "Hero Image"
+  },
+  {
+   "fieldname": "descriptions_section",
+   "fieldtype": "Section Break",
+   "label": "Descriptions"
+  },
+  {
+   "fieldname": "short_description",
+   "fieldtype": "Small Text",
+   "label": "Short description (EN)"
+  },
+  {
+   "fieldname": "short_description_si",
+   "fieldtype": "Small Text",
+   "label": "Short description (SI)"
+  },
+  {
+   "fieldname": "short_description_ta",
+   "fieldtype": "Small Text",
+   "label": "Short description (TA)"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "Description (EN)"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "description_si",
+   "fieldtype": "Text Editor",
+   "label": "Description (SI)"
+  },
+  {
+   "fieldname": "description_ta",
+   "fieldtype": "Text Editor",
+   "label": "Description (TA)"
+  },
+  {
+   "fieldname": "commercials_section",
+   "fieldtype": "Section Break",
+   "label": "Commercials (live from units)"
+  },
+  {
+   "default": "LKR",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "description": "Cheapest Available unit. Calculated, never typed.",
+   "fieldname": "price_from",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price From",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "price_to",
+   "fieldtype": "Currency",
+   "label": "Price To",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_comm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_units",
+   "fieldtype": "Int",
+   "label": "Total Units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "available_units",
+   "fieldtype": "Int",
+   "label": "Available Units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sold_percent",
+   "fieldtype": "Percent",
+   "label": "Sold %",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_comm2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payment_plans_offered",
+   "fieldtype": "Small Text",
+   "label": "Payment Plans Offered"
+  },
+  {
+   "fieldname": "bank_partners",
+   "fieldtype": "Small Text",
+   "label": "Bank partners (home loans)"
+  },
+  {
+   "fieldname": "foreign_buyer_eligible",
+   "fieldtype": "Check",
+   "label": "Foreign Buyer Eligible"
+  },
+  {
+   "depends_on": "foreign_buyer_eligible",
+   "fieldname": "foreign_buyer_notes",
+   "fieldtype": "Small Text",
+   "label": "Foreign Buyer Notes"
+  },
+  {
+   "fieldname": "tab_location",
+   "fieldtype": "Tab Break",
+   "label": "Location"
+  },
+  {
+   "fieldname": "location_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "district",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "District",
+   "options": "\nAmpara\nAnuradhapura\nBadulla\nBatticaloa\nColombo\nGalle\nGampaha\nHambantota\nJaffna\nKalutara\nKandy\nKegalle\nKilinochchi\nKurunegala\nMannar\nMatale\nMatara\nMonaragala\nMullaitivu\nNuwara Eliya\nPolonnaruwa\nPuttalam\nRatnapura\nTrincomalee\nVavuniya"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "City"
+  },
+  {
+   "fieldname": "col_loc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "label": "Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "label": "Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "site_boundary_geojson",
+   "fieldtype": "Code",
+   "label": "Site boundary (GeoJSON)",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "why_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "why_location",
+   "fieldtype": "Small Text",
+   "label": "Why this location"
+  },
+  {
+   "fieldname": "distances",
+   "fieldtype": "Table",
+   "label": "Distances to key places",
+   "options": "Project Distance"
+  },
+  {
+   "fieldname": "tab_facts",
+   "fieldtype": "Tab Break",
+   "label": "Facts & approvals"
+  },
+  {
+   "fieldname": "facts_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "land_extent_perches",
+   "fieldtype": "Float",
+   "label": "Land extent (perches)"
+  },
+  {
+   "fieldname": "number_of_buildings",
+   "fieldtype": "Int",
+   "label": "Number Of Buildings"
+  },
+  {
+   "fieldname": "number_of_floors",
+   "fieldtype": "Int",
+   "label": "Floors (max)"
+  },
+  {
+   "fieldname": "planned_units",
+   "fieldtype": "Int",
+   "label": "Planned Units"
+  },
+  {
+   "fieldname": "col_facts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "developer_name",
+   "fieldtype": "Data",
+   "label": "Developer"
+  },
+  {
+   "fieldname": "architect",
+   "fieldtype": "Data",
+   "label": "Architect"
+  },
+  {
+   "fieldname": "main_contractor",
+   "fieldtype": "Data",
+   "label": "Main Contractor"
+  },
+  {
+   "fieldname": "col_approvals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Not Applied",
+   "fieldname": "uda_status",
+   "fieldtype": "Select",
+   "label": "UDA approval",
+   "options": "Not Applied\nApplied\nApproved\nNot Applicable"
+  },
+  {
+   "default": "Not Applicable",
+   "fieldname": "boi_status",
+   "fieldtype": "Select",
+   "label": "BOI status",
+   "options": "Not Applicable\nApplied\nApproved"
+  },
+  {
+   "fieldname": "approvals_note",
+   "fieldtype": "Small Text",
+   "label": "Approvals Note"
+  },
+  {
+   "fieldname": "tab_features",
+   "fieldtype": "Tab Break",
+   "label": "Amenities & USPs"
+  },
+  {
+   "fieldname": "amenities",
+   "fieldtype": "Table",
+   "label": "Amenities",
+   "options": "Project Amenity"
+  },
+  {
+   "fieldname": "selling_points",
+   "fieldtype": "Table",
+   "label": "Selling points (USPs)",
+   "options": "Project Selling Point"
+  },
+  {
+   "fieldname": "tab_docs",
+   "fieldtype": "Tab Break",
+   "label": "Documents & media"
+  },
+  {
+   "fieldname": "docs_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "brochure",
+   "fieldtype": "Attach",
+   "label": "Brochure"
+  },
+  {
+   "fieldname": "price_sheet",
+   "fieldtype": "Attach",
+   "label": "Price Sheet"
+  },
+  {
+   "fieldname": "col_docs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "floor_plan_book",
+   "fieldtype": "Attach",
+   "label": "Floor Plan Book"
+  },
+  {
+   "fieldname": "specification_sheet",
+   "fieldtype": "Attach",
+   "label": "Specification Sheet"
+  },
+  {
+   "fieldname": "col_docs2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tour_360_url",
+   "fieldtype": "Data",
+   "label": "360° tour URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "videos_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "videos",
+   "fieldtype": "Table",
+   "label": "Videos",
+   "options": "Project Video"
+  },
+  {
+   "fieldname": "faqs",
+   "fieldtype": "Table",
+   "label": "FAQs",
+   "options": "Project FAQ"
+  },
+  {
+   "fieldname": "tab_website",
+   "fieldtype": "Tab Break",
+   "label": "Website"
+  },
+  {
+   "fieldname": "web_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "published",
+   "fieldtype": "Check",
+   "label": "Publish on website"
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Data",
+   "label": "Route",
+   "unique": 1
+  },
+  {
+   "fieldname": "col_web",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "meta_title",
+   "fieldtype": "Data",
+   "label": "Meta Title"
+  },
+  {
+   "fieldname": "meta_description",
+   "fieldtype": "Small Text",
+   "label": "Meta Description"
+  },
+  {
+   "fieldname": "og_image",
+   "fieldtype": "Attach Image",
+   "label": "Social share image"
+  }
+ ],
+ "has_web_view": 1,
+ "image_field": "hero_image",
+ "index_web_pages_for_search": 1,
+ "is_published_field": "published",
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Estate Catalogue",
+ "name": "Development Project",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Estate Catalogue Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Creative",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "project_type,status,city",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "project_name",
+ "track_changes": 1
+}

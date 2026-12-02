@@ -1,0 +1,132 @@
+# Phase 0 plan — Projects, Products & Project Gallery
+
+Source of truth for requirements: [`BUILD_PROMPT.md`](BUILD_PROMPT.md), Section 3A.
+
+## 1. Bench / app structure
+
+```
+frappe-bench/
+  apps/
+    frappe        (version-16)
+    erpnext       (version-16)
+    prime_estate  ← this repository (repo root = Frappe app)
+```
+
+```
+real-estate-erp/                 (repo root)
+  pyproject.toml                 app metadata + Python deps (Pillow, numpy)
+  prime_estate/
+    hooks.py                     doc_events, scheduler, website routes, fixtures
+    modules.txt                  "Estate Catalogue" (Phase 0); later phases add modules
+    estate_catalogue/            ← Phase 0 module
+      doctype/
+        catalogue_settings/      (Single) disclaimer text, ad min resolution, duplicate threshold, watermark, AI tagging toggle
+        amenity/                 master list (pool, gym, …) with icon + category
+        development_project/     project profile, WebsiteGenerator → /projects/<slug>
+        project_distance/        child: key places + km/minutes
+        project_amenity/         child: amenity + note + gallery image
+        project_selling_point/   child: USPs
+        project_faq/             child: Q&A
+        project_video/           child: YouTube / drone / walkthrough / 360 links
+        project_product/         Studio, 1BR, 2BR, Penthouse, Plot, House types…
+        product_specification/   child: spec item + detail
+        product_finish_option/   child: finish/upgrade option + price
+        property_unit/           minimal unit record (full status machine = Phase 1)
+        gallery_tag/             free tags master
+        gallery_item/            photo/render/drone/video/360/plan… with rights, consent, status
+        gallery_item_tag/        child (Table MultiSelect) → Gallery Tag
+        gallery_rendition/       child: generated crops 1:1, 4:5, 9:16, 16:9 + watermark
+        gallery_usage/           where each item was used (channel, doc, date)
+        gallery_collection/      saved sets ("YOLO launch kit")
+        gallery_collection_item/ child
+        gallery_import/          ZIP bulk import job
+        shoot_request/           ask photographer/site team for missing media
+    services/
+      pricing.py                 price-from / counts roll-up (units → product → project)
+      media.py                   image processing: size, orientation, EXIF/GPS, crops, watermark, dHash
+      picker.py                  channel-aware media picker + usage warnings
+      ai_tagging.py              optional vision tag suggestions (human confirms)
+    api.py                       whitelisted endpoints (picker, record usage, project summary)
+    demo.py                      `bench execute prime_estate.demo.setup`
+    templates/                   public project pages
+    www/projects/                /projects list page
+    fixtures/                    roles, workspace
+  docs/
+  .github/workflows/ci.yml
+```
+
+## 2. Requirement → ERPNext mapping (Phase 0)
+
+| Requirement (3A) | Decision | Notes |
+|---|---|---|
+| Project identity, company, status, dates | **New** `Development Project` + link to ERPNext `Project` (optional) and `Company` | Keeps ERPNext Project for costing/tasks; our DocType holds the sales catalogue. 1:1 link enforced. |
+| Brand | Data field now → link to `Creative Brand` in Phase 3b | Avoid creating Creative Hub DocTypes early. |
+| Location, distances | New fields + child `Project Distance` | GPS as lat/lng floats + optional GeoJSON polygon (Phase 6 land map reuses). |
+| Approvals / BOI / UDA | Data/Select summary fields now | Real links to `Statutory Approval` arrive in Phase 6. |
+| Price-from (computed) | **New** roll-up service | Read-only; recomputed from `Property Unit` on every unit change. |
+| Amenities | **New** `Amenity` master + child `Project Amenity` | |
+| Selling points, FAQs, videos | New child tables | |
+| Brochure, price sheet, floor plan book | Attach fields | |
+| Website & SEO | `WebsiteGenerator` on Development Project | Route `/projects/<slug>`, only Approved + Website-rights media shown. |
+| Products (Studio, 1BR…) | **New** `Project Product` | Replaces the generic `Unit Type`; also used as Item-like catalogue entry. ERPNext `Item` not used for units (units aren't stock). |
+| Live stock per product | **New** minimal `Property Unit` | Phase 1 adds status machine, holds, pricing engine, accounting dimension. |
+| Gallery media | **New** `Gallery Item` on Frappe `File` | Private files by default; renditions generated in background. |
+| Tags | `Gallery Tag` + Table MultiSelect | Structured tags (room, time of day, amenity) are separate fields for filtering. |
+| Rights, consent, artist's impression | Fields + validation | Picker enforces; disclaimer added in public page + picker payload. |
+| Approval of media | Status field + role check | Only `Estate Catalogue Manager` can set Approved/Archived. |
+| Crops, EXIF strip, GPS, watermark, duplicates | `services/media.py` (Pillow + numpy) via `frappe.enqueue` | dHash perceptual hash + Hamming distance threshold. |
+| AI auto-tagging | `services/ai_tagging.py` | Off unless an API key is configured; writes *suggestions* only. |
+| Bulk upload | Desk multi-upload + `Gallery Import` (ZIP) | Google Drive import and site-engineer mobile upload are wired in Phase 5 (Site Daily Log) — documented as deferred. |
+| Collections, usage tracking, shoot requests | New DocTypes | Usage feeds the "used 3× in 30 days" warning. |
+| Access | Roles `Estate Catalogue Manager`, `Creative` (+ System Manager) | Creative: read catalogue, create/upload media, cannot approve or edit project facts. |
+
+## 3. ERD (Phase 0)
+
+```mermaid
+erDiagram
+    COMPANY ||--o{ DEVELOPMENT_PROJECT : owns
+    ERP_PROJECT ||--o| DEVELOPMENT_PROJECT : "1:1 costing link"
+    DEVELOPMENT_PROJECT ||--o{ PROJECT_DISTANCE : has
+    DEVELOPMENT_PROJECT ||--o{ PROJECT_AMENITY : has
+    AMENITY ||--o{ PROJECT_AMENITY : referenced_by
+    DEVELOPMENT_PROJECT ||--o{ PROJECT_SELLING_POINT : has
+    DEVELOPMENT_PROJECT ||--o{ PROJECT_FAQ : has
+    DEVELOPMENT_PROJECT ||--o{ PROJECT_VIDEO : has
+    DEVELOPMENT_PROJECT ||--o{ PROJECT_PRODUCT : sells
+    PROJECT_PRODUCT ||--o{ PRODUCT_SPECIFICATION : has
+    PROJECT_PRODUCT ||--o{ PRODUCT_FINISH_OPTION : has
+    PROJECT_PRODUCT ||--o{ PROPERTY_UNIT : "stock of"
+    DEVELOPMENT_PROJECT ||--o{ PROPERTY_UNIT : contains
+    DEVELOPMENT_PROJECT ||--o{ GALLERY_ITEM : media
+    PROJECT_PRODUCT |o--o{ GALLERY_ITEM : "optional tag"
+    PROPERTY_UNIT |o--o{ GALLERY_ITEM : "optional tag"
+    AMENITY |o--o{ GALLERY_ITEM : "optional tag"
+    GALLERY_ITEM ||--o{ GALLERY_ITEM_TAG : tagged
+    GALLERY_TAG ||--o{ GALLERY_ITEM_TAG : used_in
+    GALLERY_ITEM ||--o{ GALLERY_RENDITION : crops
+    GALLERY_ITEM ||--o{ GALLERY_USAGE : "used in"
+    GALLERY_ITEM |o--o| GALLERY_ITEM : duplicate_of
+    GALLERY_COLLECTION ||--o{ GALLERY_COLLECTION_ITEM : contains
+    GALLERY_ITEM ||--o{ GALLERY_COLLECTION_ITEM : in
+    DEVELOPMENT_PROJECT ||--o{ GALLERY_IMPORT : bulk
+    DEVELOPMENT_PROJECT ||--o{ SHOOT_REQUEST : needs
+```
+
+## 4. Hooks & jobs
+
+| Hook | Purpose |
+|---|---|
+| `Property Unit` → `on_update`, `on_trash`, `after_rename` | Recompute product + project price-from, price-to, unit counts |
+| `Project Product` → `on_trash` | Recompute project roll-up |
+| `Gallery Item` → `after_insert`, `on_update` (file changed) | Enqueue `media.process_gallery_item` (long queue) |
+| `Gallery Import` → `on_submit` | Enqueue ZIP extraction |
+| Scheduler `daily` | Flag Gallery Items whose usage rights expired (`rights_expired = 1`), notify catalogue managers |
+| Website | `Development Project` WebsiteGenerator; `/projects` list in `www/projects` |
+
+## 5. Risks
+
+- **Frappe v16 is very new** (Python 3.14, Node 24). Third-party apps may lag; Phase 0 only depends on frappe + erpnext.
+- **Media storage growth**: renditions ×4–5 per image. Mitigation: renditions are JPEG/WebP ~85 quality, S3 offload planned for production (`frappe_s3_attachment` or object storage).
+- **Smart crop quality**: Phase 0 uses an edge-energy centre-of-interest; may cut subjects on unusual renders. Mitigation: manual crop override per rendition (Phase 3b picker).
+- **Consent data is personal data** (PDPA from 1 Jan 2027): consent docs stored as private files; access limited to catalogue managers.
+- **Price-from correctness** depends on Phase 1 unit status rules; Phase 0 treats only `Available` units as sellable.

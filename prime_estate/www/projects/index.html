@@ -1,0 +1,27 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<style>
+	.pe-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+	.pe-card { border: 1px solid var(--border-color, #e5e7eb); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: block; }
+	.pe-card img, .pe-card .pe-ph { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; background: #1f3a5f; }
+	.pe-card .pe-body { padding: 1rem; }
+	.pe-muted { color: var(--text-muted, #6b7280); font-size: .9rem; }
+</style>
+<h1>{{ title }}</h1>
+<div class="pe-grid">
+	{% for p in projects %}
+	<a class="pe-card" href="/{{ p.route }}">
+		{% if p.hero_image %}<img src="{{ p.hero_image }}" alt="{{ p.project_name }}">{% else %}<div class="pe-ph"></div>{% endif %}
+		<div class="pe-body">
+			<h3 style="margin:0">{{ p.project_name }}</h3>
+			<div class="pe-muted">{{ p.project_type }} · {{ p.status }}{% if p.city %} · {{ p.city }}{% endif %}</div>
+			{% if p.tagline %}<p style="margin:.5rem 0 0">{{ p.tagline }}</p>{% endif %}
+			{% if p.price_from %}<p style="margin:.5rem 0 0"><strong>From {{ frappe.utils.fmt_money(p.price_from, currency=p.currency or "LKR", precision=0) }}</strong></p>{% endif %}
+		</div>
+	</a>
+	{% else %}
+	<p>{{ _("No projects published yet.") }}</p>
+	{% endfor %}
+</div>
+{% endblock %}

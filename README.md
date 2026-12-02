@@ -1,0 +1,73 @@
+# Prime Estate — Real Estate Developer ERP
+
+A Frappe app on top of **ERPNext v16** for a Sri Lankan developer selling land plots, houses and
+condominium apartments on instalment plans, to local, diaspora and foreign buyers.
+
+The full specification is in [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md). The work is built in
+phases; each phase lands on its own branch and is merged after review.
+
+| Phase | Scope | Status |
+|---|---|---|
+| **0** | Projects, Products & Project Gallery | ✅ built — see [`docs/PHASE0_PLAN.md`](docs/PHASE0_PLAN.md) |
+| 1 | Foundation: Sri Lanka regional setup, units, status machine, audit | next |
+| 2 | Sell: pricing engine, holds, CRM, booking, contracts, collections, portal | |
+| 3 | 3D Unit Explorer + `floorplan_engine` | |
+| 3b / 3c | Creative Hub + Creative AI skills | |
+| 4 – 7 | Revenue & finance, construction, land & legal, HR, handover, differentiators, AI | |
+
+## Phase 0 — what's in it
+
+**Estate Catalogue** module:
+
+- **Development Project** — the project profile (identity, status, EN/SI/TA descriptions, location and
+  distances, facts and approvals, amenities, USPs, FAQs, videos, documents) and its **public web page**
+  at `/projects/<name>`, plus a `/projects` listing.
+- **Project Product** — what each project sells: Studio, 1BR, 2BR, Penthouse, Plot – 10 perch, Villa Type A…
+  with layout, size ranges, specifications, finish/upgrade options, floor plans, 3D/360 links and
+  marketing copy.
+- **Property Unit** (minimal) — every unit belongs to one product. Price-from, price-to and
+  "12 of 40 available" are **calculated live** from Available units; nobody types them.
+- **Gallery Item** — photos, renders, drone, site progress, video, 360, floor plans… tagged by project,
+  product, unit, amenity, room, time of day and free tags, with usage rights per channel, rights expiry,
+  artist's-impression flag and people/consent tracking. Only an **Estate Catalogue Manager** can approve.
+- **Automatic processing** on upload: size/orientation, EXIF capture time + GPS (kept internally, stripped
+  from every rendition), smart crops **1:1, 4:5, 9:16, 16:9**, web + thumbnail, optional watermark,
+  perceptual-hash **duplicate detection**, low-resolution flag for Ads, optional AI tag *suggestions*.
+- **Media picker** (`prime_estate.api.get_pickable_media`) — returns only media that is approved,
+  licensed for the channel, not expired and consented; adds the disclaimer for artist's impressions and
+  warns when an image was used too often recently.
+- **Gallery Usage**, **Gallery Collection**, **Gallery Import** (ZIP bulk upload), **Shoot Request**.
+- Roles: **Estate Catalogue Manager**, **Creative**.
+
+## Development setup
+
+Requirements (Frappe v16): Python 3.14, Node 24, MariaDB 10.6+ (11.x recommended), Redis, yarn.
+
+```bash
+bench init --frappe-branch version-16 frappe-bench && cd frappe-bench
+bench get-app --branch version-16 https://github.com/frappe/erpnext
+bench get-app https://github.com/Baza-web/Real-estate-ERP
+bench new-site dev.localhost --install-app erpnext --install-app prime_estate
+bench --site dev.localhost set-config developer_mode 1
+bench --site dev.localhost execute prime_estate.demo.setup   # demo projects, products, units, gallery
+bench start
+```
+
+Open `http://dev.localhost:8000/app/estate-catalogue` (Desk) and `http://dev.localhost:8000/projects`
+(public pages). Demo users are printed by the demo script.
+
+### Tests
+
+```bash
+bench --site dev.localhost set-config allow_tests true
+bench --site dev.localhost run-tests --app prime_estate
+```
+
+## Credits
+
+- Floor-plan logic in later phases is adapted from
+  [facebookresearch/House3D](https://github.com/facebookresearch/House3D) (Apache-2.0).
+- Creative skills in Phase 3c are adapted from
+  [charlie947/social-media-skills](https://github.com/charlie947/social-media-skills) (MIT).
+
+Proprietary — © BAZA Group.
