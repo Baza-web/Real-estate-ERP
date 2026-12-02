@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, now_datetime
 
+from prime_estate.services.floorplan import get_plan
 from prime_estate.services.picker import get_pickable_media
 
 PUBLIC_STATUS = {
@@ -178,6 +179,9 @@ def get_explorer_data(project):
 			"units_available",
 			"units_total",
 			"sort_order",
+			"super_area_min",
+			"carpet_area_min",
+			"floor_plan_model",
 		],
 		order_by="sort_order asc, price_from asc",
 	)
@@ -205,6 +209,7 @@ def get_explorer_data(project):
 				"parking": cint(p.parking_slots) or None,
 				"ideas": ideas[p.name]["items"],
 				"ideas_label": ideas[p.name]["label"],
+				"plan": get_plan(p),
 			}
 			for p in products
 		],

@@ -27,6 +27,26 @@ const TIMES = {
 	night: { top: 0x02040b, mid: 0x0a1026, hor: 0x1c2648, sun: 0x9db2ff, sunI: 0.6, sunPos: [0.45, 0.7, -0.5], hemiSky: 0x28335f, hemiGround: 0x07080c, hemiI: 0.4, fog: 0x080b18, lit: 0.7, litI: 1.0, glow: 1.15, bloom: 0.55, exposure: 1.0, env: 0.5 },
 };
 
+function planLabel(title, sub) {
+	const c = document.createElement("canvas");
+	c.width = 512; c.height = 160;
+	const g = c.getContext("2d");
+	g.font = '600 44px "Montserrat", system-ui, sans-serif';
+	const tw = Math.min(500, Math.max(g.measureText(title).width, 230) + 48);
+	g.fillStyle = "rgba(12,10,9,.78)";
+	g.beginPath(); g.roundRect(256 - tw / 2, 8, tw, 144, 28); g.fill();
+	g.textAlign = "center"; g.textBaseline = "middle";
+	g.fillStyle = "#ffffff"; g.fillText(title, 256, 58, 470);
+	g.font = '500 34px "Montserrat", system-ui, sans-serif';
+	g.fillStyle = "#e6c98a"; g.fillText(sub, 256, 112);
+	const tex = new THREE.CanvasTexture(c);
+	tex.colorSpace = THREE.SRGBColorSpace;
+	const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+	sprite.scale.set(1.9, 0.6, 1);
+	sprite.renderOrder = 10;
+	return sprite;
+}
+
 function hash(text) {
 	let hsh = 2166136261;
 	for (let i = 0; i < text.length; i++) hsh = Math.imul(hsh ^ text.charCodeAt(i), 16777619);
@@ -239,6 +259,16 @@ class Explorer {
 		this.legend = h("div", { class: "pe-x-legend", "aria-live": "polite" });
 		this.hint = h("div", { class: "pe-x-hint" }, "Drag to rotate · Scroll or pinch to zoom · Tap a unit");
 		this.panel = h("aside", { class: "pe-x-panel", "aria-label": "Unit details", hidden: true });
+		this.planTitle = h("strong");
+		this.planTag = h("span", { class: "pe-x-live" });
+		this.planChips = h("div", { class: "pe-x-chips" });
+		this.planBar = h("div", { class: "pe-x-bar pe-x-planbar", hidden: true },
+			h("div", { class: "pe-x-title" },
+				h("button", { type: "button", class: "pe-x-back", "aria-label": "Back to the building", onclick: () => this.exitPlan() }, "←"),
+				h("div", null, this.planTitle, this.planTag)),
+			h("div", { class: "pe-x-controls" }, this.planChips,
+				h("button", { type: "button", class: "pe-x-chip", onclick: () => this.exitPlan() }, "Back to building")));
+		this.el.append(this.planBar);
 		this.el.append(this.stage, this.gridEl, this.cine, this.bar, this.legend, this.hint, this.tooltip, this.panel);
 	}
 
@@ -366,7 +396,8 @@ class Explorer {
 
 		// film pipeline: HDR render → bloom → tone mapping → vignette + grain
 		this.composer = new THREE.EffectComposer(renderer);
-		this.composer.addPass(new THREE.RenderPass(this.scene, this.camera));
+		this.renderPass = new THREE.RenderPass(this.scene, this.camera);
+		this.composer.addPass(this.renderPass);
 		this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.5, 0.92);
 		this.composer.addPass(this.bloom);
 		this.composer.addPass(new THREE.OutputPass());
@@ -394,7 +425,7 @@ class Explorer {
 		dom.addEventListener("pointermove", (e) => this.onHover(e));
 		dom.addEventListener("pointerleave", () => this.setHover(null));
 		dom.addEventListener("pointerup", (e) => {
-			if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+			if (this.plan || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
 			const code = this.pick(e);
 			if (code) this.select(code, { focus: true }); else this.select(null);
 		});
@@ -411,7 +442,8 @@ class Explorer {
 		const tick = (now) => {
 			requestAnimationFrame(tick);
 			if (!this.visible || this.state.view !== "3d" || document.hidden) return;
-			if (this.intro) this.stepIntro(now);
+			if (this.plan) this.plan.controls.update();
+			else if (this.intro) this.stepIntro(now);
 			else {
 				if (this.goal) {
 					controls.target.lerp(this.goal, 0.1);
@@ -458,13 +490,15 @@ class Explorer {
 		this.renderer.setSize(w, hgt, false);
 		this.composer.setPixelRatio(this.renderer.getPixelRatio());
 		this.composer.setSize(w, hgt);
-		this.camera.aspect = w / hgt;
-		// keep the model clear of the details panel: shift the view left on wide screens, up on phones
 		const open = !this.panel.hidden;
-		if (open && w > 760) this.camera.setViewOffset(w, hgt, Math.min(200, w * 0.16), 0, w, hgt);
-		else if (open) this.camera.setViewOffset(w, hgt, 0, hgt * 0.2, w, hgt);
-		else this.camera.clearViewOffset();
-		this.camera.updateProjectionMatrix();
+		for (const cam of [this.camera, this.plan?.camera].filter(Boolean)) {
+			cam.aspect = w / hgt;
+			// keep the model clear of the details panel: shift the view left on wide screens, up on phones
+			if (open && w > 760) cam.setViewOffset(w, hgt, Math.min(200, w * 0.16), 0, w, hgt);
+			else if (open) cam.setViewOffset(w, hgt, 0, hgt * 0.22, w, hgt);
+			else cam.clearViewOffset();
+			cam.updateProjectionMatrix();
+		}
 	}
 
 	setTime(name, { refresh = true } = {}) {
@@ -793,7 +827,7 @@ class Explorer {
 	}
 
 	onHover(e) {
-		if (e.pointerType === "touch") return;
+		if (e.pointerType === "touch" || this.plan) return;
 		const code = this.pick(e);
 		this.setHover(code);
 		if (!code) return;
@@ -881,14 +915,191 @@ class Explorer {
 		const url = new URL(location.href);
 		if (code) url.searchParams.set("unit", code); else url.searchParams.delete("unit");
 		history.replaceState(null, "", url);
-		if (!code) { this.setPanelOpen(false); return; }
+		if (!code) { this.exitPlan(); this.setPanelOpen(false); return; }
 		if (focus && this.controls && this.objs.has(code)) {
 			this.endIntro();
 			this.controls.autoRotate = false;
 			const target = this.objs.get(code).pos.clone();
 			if (reduceMotion) this.controls.target.copy(target); else this.goal = target;
 		}
+		const u = this.units.get(code);
+		this.setPanelOpen(true);
+		if (this.plan) this.enterPlan(code);                    // already in plan view: follow the selection
+		else if (focus && u.status === "available") this.enterPlan(code);
 		this.renderPanel(code);
+	}
+
+	// ------------------------------------------------------------------ 3D floor plan of a unit
+	enterPlan(code) {
+		const u = this.units.get(code), p = this.products.get(u.product);
+		if (!this.renderer || !p?.plan) { if (this.plan) this.exitPlan(); return; }
+		this.endIntro();
+		if (!this.plan || this.plan.product !== p.name) {
+			this.plan?.controls.dispose();
+			this.plan = this.buildPlan(p);
+		}
+		this.controls.enabled = false;
+		this.renderPass.scene = this.plan.scene;
+		this.renderPass.camera = this.plan.camera;
+		this.bloom.strength = 0.12;
+		this.renderer.toneMappingExposure = 1.05;
+		this.el.classList.add("is-plan");
+		this.bar.hidden = true; this.planBar.hidden = false; this.hint.hidden = true; this.tooltip.hidden = true;
+		this.planTitle.textContent = `${u.code} · ${p.title}`;
+		this.planTag.replaceChildren(h("i", { "aria-hidden": "true" }),
+			p.plan.generated ? "Indicative layout · final plan to follow" : "3D floor plan");
+		const others = this.data.units.filter((x) => x.product === p.name && x.status === "available").slice(0, 8);
+		this.planChips.replaceChildren(...others.map((x) => h("button", {
+			type: "button", class: "pe-x-chip", "aria-pressed": String(x.code === code),
+			onclick: () => this.select(x.code),
+		}, h("span", { class: "pe-x-dot", "data-status": "available" }), x.floor ? `${x.code} · F${x.floor}` : x.code)));
+		this.resize();
+	}
+
+	exitPlan() {
+		if (!this.plan) return;
+		this.plan.controls.dispose();
+		this.plan = null;
+		this.renderPass.scene = this.scene;
+		this.renderPass.camera = this.camera;
+		this.controls.enabled = true;
+		this.el.classList.remove("is-plan");
+		this.bar.hidden = false; this.planBar.hidden = true; this.hint.hidden = false;
+		this.setTime(this.time, { refresh: false });
+		this.resize();
+		if (this.state.selected) this.renderPanel(this.state.selected);
+	}
+
+	buildPlan(product) {
+		const plan = product.plan, WH = 1.45, T = 0.12;
+		const scene = new THREE.Scene();
+		scene.background = new THREE.Color(0x16130f);
+		scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a68, 1.5));
+		const key = new THREE.DirectionalLight(0xfff1dc, 1.5);
+		key.position.set(plan.w * 0.45, 16, plan.d * 0.6);
+		key.castShadow = !LOW;
+		key.shadow.mapSize.set(2048, 2048);
+		const sc = key.shadow.camera, ext = Math.max(plan.w, plan.d) * 1.2;
+		sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.far = 60;
+		key.shadow.bias = -0.0005; key.shadow.normalBias = 0.05;
+		scene.add(key);
+		const g = new THREE.Group();
+		g.position.set(-plan.w / 2, 0, -plan.d / 2);  // plan x → world x, plan y → world z
+		scene.add(g);
+		const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+		const mats = {
+			wall: M(0xf4f1ec), cap: M(0x2b2826), slab: M(0x2b2826), white: M(0xffffff, { roughness: 0.4 }),
+			wood: M(0xc49a6c), tile: M(0xdcd8d1, { roughness: 0.35 }), bathTile: M(0xc7d3d8, { roughness: 0.3 }), deck: M(0x8a735c),
+			fabric: M(0x3f5c7a), fabric2: M(0x9c6b4a), dark: M(0x5a4a3c, { roughness: 0.6 }), green: M(0x3f7a4a), rug: M(0xe7dccb),
+			glass: new THREE.MeshStandardMaterial({ color: 0x9fd0e6, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.3 }),
+			rail: M(0x1a1a1c, { metalness: 0.6, roughness: 0.4 }),
+		};
+		const FLOOR = { living: mats.wood, bedroom: mats.wood, hall: mats.wood, foyer: mats.tile, kitchen: mats.tile, utility: mats.tile, bath: mats.bathTile, balcony: mats.deck };
+		const add = (w, hgt, d, mat, x, y, z, cast = true) => {
+			const m = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, d), mat);
+			m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; g.add(m);
+			return m;
+		};
+		add(plan.w + 0.5, 0.25, plan.d + 0.5, mats.slab, plan.w / 2, -0.13, plan.d / 2, false);
+
+		// floors, furniture and labels
+		for (const r of plan.rooms) {
+			const cx = r.x + r.w / 2, cz = r.y + r.d / 2;
+			add(r.w, 0.06, r.d, FLOOR[r.type] || mats.wood, cx, 0.03, cz, false);
+			if (r.type === "bedroom") {
+				const bw = Math.min(1.8, r.w - 1), bz = r.y + r.d - 1.25;
+				add(bw, 0.45, 2.05, mats.white, cx, 0.3, bz);
+				add(bw, 0.5, 0.75, mats.fabric, cx, 0.34, bz - 0.55);
+				add(bw + 0.1, 1.0, 0.1, mats.fabric2, cx, 0.55, r.y + r.d - 0.2);
+				add(bw * 0.35, 0.16, 0.4, mats.white, cx - bw * 0.25, 0.6, bz + 0.72); add(bw * 0.35, 0.16, 0.4, mats.white, cx + bw * 0.25, 0.6, bz + 0.72);
+				if (r.w > 3) add(0.6, 1.4, Math.min(1.8, r.d * 0.4), mats.dark, r.x + 0.4, 1.08, r.y + 0.25 + Math.min(1.8, r.d * 0.4) / 2).position.y = 0.73;
+			} else if (r.type === "living") {
+				const sw = Math.min(2.6, r.w - 1.2), sz = r.y + r.d * 0.62;
+				add(sw + 1.2, 0.02, 2.6, mats.rug, cx, 0.07, sz - 0.9, false);
+				add(sw, 0.42, 0.9, mats.fabric, cx, 0.27, sz);
+				add(sw, 0.5, 0.25, mats.fabric, cx, 0.6, sz + 0.33);
+				add(1.1, 0.3, 0.6, mats.dark, cx, 0.2, sz - 1.1);
+				add(Math.min(2, sw), 0.45, 0.35, mats.dark, cx, 0.28, sz - 2.3);
+				add(Math.min(1.6, sw * 0.8), 0.75, 0.06, mats.dark, cx, 1.1, sz - 2.3);
+				if (r.d > 5) { add(1.5, 0.06, 0.9, mats.dark, r.x + r.w * 0.3, 0.75, r.y + 1.1); add(0.08, 0.72, 0.08, mats.dark, r.x + r.w * 0.3, 0.36, r.y + 1.1); }
+				add(0.4, 0.5, 0.4, mats.dark, r.x + r.w - 0.5, 0.3, r.y + r.d - 0.5); add(0.7, 0.9, 0.7, mats.green, r.x + r.w - 0.5, 1.0, r.y + r.d - 0.5);
+			} else if (r.type === "kitchen") {
+				add(r.w - 0.2, 0.9, 0.6, mats.white, cx, 0.48, r.y + 0.42);
+				add(r.w - 0.2, 0.04, 0.64, mats.dark, cx, 0.95, r.y + 0.42);
+				add(0.65, 1.4, 0.62, mats.dark, r.x + r.w - 0.45, 0.73, r.y + 0.42);
+				if (r.w > 2.4 && r.d > 2.6) { add(r.w * 0.5, 0.9, 0.7, mats.fabric2, cx - 0.2, 0.48, r.y + r.d - 0.9); add(r.w * 0.5 + 0.1, 0.04, 0.8, mats.white, cx - 0.2, 0.95, r.y + r.d - 0.9); }
+			} else if (r.type === "bath") {
+				add(Math.min(0.9, r.w - 0.3), 0.08, 0.9, mats.white, r.x + 0.6, 0.1, r.y + 0.6, false);
+				add(Math.min(0.9, r.w - 0.3), 1.35, 0.04, mats.glass, r.x + 0.6, 0.72, r.y + 1.07, false);
+				add(0.9, 0.8, 0.45, mats.white, r.x + r.w - 0.65, 0.43, r.y + 0.38);
+				add(0.4, 0.42, 0.6, mats.white, r.x + r.w - 0.4, 0.24, r.y + r.d - 0.6);
+			} else if (r.type === "balcony") {
+				add(0.5, 0.45, 0.5, mats.fabric2, r.x + 0.8, 0.28, cz); add(0.5, 0.45, 0.5, mats.fabric2, r.x + 1.9, 0.28, cz);
+				add(0.5, 0.5, 0.5, mats.dark, r.x + r.w - 0.5, 0.3, cz); add(0.8, 0.9, 0.8, mats.green, r.x + r.w - 0.5, 1.0, cz);
+				add(r.w, 0.06, 0.06, mats.rail, cx, 1.05, r.y + r.d); add(r.w, 0.9, 0.03, mats.glass, cx, 0.55, r.y + r.d, false);
+				add(0.06, 0.06, r.d, mats.rail, r.x, 1.05, cz); add(0.06, 0.06, r.d, mats.rail, r.x + r.w, 1.05, cz);
+			} else if (r.type === "utility" && r.w > 0.9) {
+				add(Math.min(0.6, r.w - 0.2), 0.85, 0.6, mats.white, cx, 0.45, r.y + 0.42);
+			}
+			if (r.w > 1.3 && r.d > 1.0) {
+				const tag = planLabel(r.name, `${r.w.toFixed(1)} × ${r.d.toFixed(1)} m`);
+				tag.position.set(cx, WH + 0.25, cz);
+				g.add(tag);
+			}
+		}
+
+		// walls: union of every room edge, minus doors and windows
+		const lines = { h: new Map(), v: new Map() };
+		const push = (axis, at, a, b) => {
+			const k = at.toFixed(2);
+			if (!lines[axis].has(k)) lines[axis].set(k, []);
+			lines[axis].get(k).push([a, b]);
+		};
+		for (const r of plan.rooms) {
+			if (r.type === "balcony") continue;
+			push("h", r.y, r.x, r.x + r.w); push("h", r.y + r.d, r.x, r.x + r.w);
+			push("v", r.x, r.y, r.y + r.d); push("v", r.x + r.w, r.y, r.y + r.d);
+		}
+		const cut = (ivs, a, b) => ivs.flatMap(([s0, e0]) => (b <= s0 || a >= e0 ? [[s0, e0]] : [[s0, a], [b, e0]].filter(([p, q]) => q - p > 0.02)));
+		const wallSeg = (axis, at, a, b, y0, hgt, mat) => {
+			const len = b - a, mid = (a + b) / 2;
+			if (axis === "h") add(len + T, hgt, T, mat, mid, y0 + hgt / 2, at); else add(T, hgt, len + T, mat, at, y0 + hgt / 2, mid);
+		};
+		for (const axis of ["h", "v"]) {
+			for (const [k, raw] of lines[axis]) {
+				const at = parseFloat(k);
+				let ivs = [];
+				for (const [a, b] of raw.sort((p, q) => p[0] - q[0])) {
+					const last = ivs[ivs.length - 1];
+					if (last && a <= last[1] + 0.01) last[1] = Math.max(last[1], b); else ivs.push([a, b]);
+				}
+				const on = (list) => list.filter((o) => o.axis === axis && Math.abs((axis === "h" ? o.y : o.x) - at) < 0.02)
+					.map((o) => { const a = axis === "h" ? o.x : o.y; return [a, a + o.len]; });
+				for (const [a, b] of [...on(plan.doors), ...on(plan.windows)]) ivs = cut(ivs, a, b);
+				for (const [a, b] of ivs) { wallSeg(axis, at, a, b, 0, WH, mats.wall); wallSeg(axis, at, a, b, WH, 0.03, mats.cap); }
+				for (const [a, b] of on(plan.windows)) {
+					wallSeg(axis, at, a, b, 0, 0.85, mats.wall);
+					const len = b - a, mid = (a + b) / 2;
+					if (axis === "h") add(len, WH - 0.85, 0.04, mats.glass, mid, 0.85 + (WH - 0.85) / 2, at, false);
+					else add(0.04, WH - 0.85, len, mats.glass, at, 0.85 + (WH - 0.85) / 2, mid, false);
+				}
+			}
+		}
+
+		const camera = new THREE.PerspectiveCamera(36, this.camera.aspect, 0.1, 500);
+		const span = Math.max(plan.w, plan.d + 1.5);
+		const aspect = (this.stage.clientWidth || 1) / (this.stage.clientHeight || 1);
+		const k = Math.max(1, 1.3 / aspect);
+		camera.position.set(span * 0.3, span * 1.5 * k, span * 1.3 * k);
+		const controls = new THREE.OrbitControls(camera, this.renderer.domElement);
+		controls.target.set(0, 0.3, 0.75);
+		controls.enableDamping = true;
+		controls.maxPolarAngle = Math.PI / 2 - 0.12;
+		controls.minDistance = span * 0.5; controls.maxDistance = span * 3.2;
+		controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.5;
+		this.renderer.domElement.addEventListener("pointerdown", () => { controls.autoRotate = false; }, { once: true });
+		controls.update();
+		return { scene, camera, controls, product: product.name };
 	}
 
 	showHalo(code) {
@@ -961,6 +1172,8 @@ class Explorer {
 		const enquire = project.whatsapp
 			? h("a", { class: "pe-btn pe-btn-gold", target: "_blank", rel: "noopener", href: `https://wa.me/${project.whatsapp}?text=${encodeURIComponent(text)}` }, "Enquire on WhatsApp")
 			: project.route && h("a", { class: "pe-btn pe-btn-gold", href: `/${project.route}#enquire` }, "Enquire about this unit");
+		const layoutBtn = p.plan && this.renderer && !this.plan
+			&& h("button", { type: "button", class: "pe-btn pe-btn-dark", onclick: () => { this.enterPlan(code); this.renderPanel(code); } }, "View 3D floor plan");
 		const share = h("button", { type: "button", class: "pe-btn pe-btn-ghost", onclick: async () => {
 			try { await navigator.clipboard.writeText(location.href); share.textContent = "Link copied"; }
 			catch { share.textContent = "Copy the page address"; }
@@ -975,7 +1188,7 @@ class Explorer {
 				h("span", null, u.price ? "Price" : "Status"),
 				h("strong", null, u.price ? this.money(u.price) : u.status === "available" ? "On request" : LABELS[u.status])),
 			specs, media, similar,
-			h("div", { class: "pe-x-actions" }, enquire, share),
+			h("div", { class: "pe-x-actions" }, layoutBtn, enquire, share),
 		].filter(Boolean));
 		this.setPanelOpen(true);
 		this.panel.scrollTop = 0;

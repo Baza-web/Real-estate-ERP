@@ -14,7 +14,7 @@
 .pe-x-bar { position: absolute; inset: 12px 12px auto 12px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; padding: .7rem .9rem; border-radius: 16px; background: rgb(28 25 23 / .62); border: 1px solid rgb(255 255 255 / .14); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
 .pe-x-title { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .pe-x-title strong { display: block; font-family: var(--pe-font-heading, serif); font-size: 1.3rem; font-weight: 600; line-height: 1.1; }
-.pe-x-back { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgb(255 255 255 / .25); color: #fff !important; text-decoration: none !important; font-size: 1.1rem; }
+.pe-x-back { background: transparent; cursor: pointer; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgb(255 255 255 / .25); color: #fff !important; text-decoration: none !important; font-size: 1.1rem; }
 .pe-x-back:hover { background: rgb(255 255 255 / .12); }
 .pe-x-live { display: inline-flex; align-items: center; gap: .4rem; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 255 255 / .7); }
 .pe-x-live i { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgb(52 211 153 / .6); animation: pe-x-pulse 2s ease-out infinite; }
@@ -122,3 +122,9 @@
 .pe-x-cine strong { font-family: var(--pe-font-heading, serif); font-weight: 500; font-size: clamp(2.2rem, 6vw, 5rem); line-height: 1; color: #fff; }
 .pe-x.is-intro .pe-x-cine { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .pe-x::before, .pe-x::after, .pe-x-cine { display: none; } }
+
+/* 3D floor plan view */
+.pe-x-planbar .pe-x-live i { background: var(--pe-gold, #d4a84b); animation: none; }
+.pe-x-planbar .pe-x-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: min(60vw, 720px); }
+.pe-x-actions .pe-btn-dark { flex: 1 1 100%; justify-content: center; }
+@media (min-width: 761px) { .pe-x.is-panel-open .pe-x-planbar { right: calc(min(380px, 100% - 24px) + 24px); } }

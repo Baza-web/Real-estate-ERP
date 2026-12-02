@@ -176,3 +176,15 @@ The explorer renders like a film shot rather than a diagram:
 The geometry is still generated from unit records. Uploading the architect's model, floor plans and
 sizes replaces the generated massing unit by unit; the lighting, film pipeline and live availability
 stay the same.
+
+### 3D floor plan per unit
+
+Clicking an **available** unit opens its floor plan as a 3D model (walls, doors, windows, furniture, room
+names and sizes) while the panel keeps showing status, price and details. The bar lists the other
+available units of the same type so a client can hop between them; "Back to building" returns to the
+project view. Reserved and sold units get a "View 3D floor plan" button instead.
+
+The plan comes from the product's **Floor Plan Model** JSON (`services/floorplan.py` documents the
+format: rooms, doors, windows in metres). Until a real plan is entered the system draws an indicative
+layout from bedrooms, bathrooms and area, and labels it "Indicative layout · final plan to follow".
+Plots have no floor plan.

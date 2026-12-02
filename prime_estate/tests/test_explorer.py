@@ -81,3 +81,28 @@ class TestExplorer(IntegrationTestCase):
 			with self.assertRaises(frappe.DoesNotExistError):
 				get_explorer_data(name)
 		self.assertTrue(get_explorer_data(PROJECT)["project"]["title"])
+
+	def test_floor_plans(self):
+		from prime_estate.services.floorplan import default_plan, parse_plan
+
+		plan = default_plan({"bedrooms": 2, "bathrooms": 2, "super_area_min": 900})
+		self.assertTrue(plan["generated"])
+		types = [r["type"] for r in plan["rooms"]]
+		self.assertEqual(types.count("bedroom"), 2)
+		self.assertEqual(types.count("bath"), 2)
+		self.assertIn("balcony", types)
+		inside = sum(r["w"] * r["d"] for r in plan["rooms"] if r["type"] != "balcony")
+		self.assertAlmostEqual(inside, plan["w"] * plan["d"], delta=0.5)  # rooms tile the unit, no gaps
+		self.assertEqual([r["type"] for r in default_plan({"bedrooms": 0})["rooms"]].count("bedroom"), 0)
+
+		real = parse_plan('{"rooms": [{"name": "Hall", "type": "living", "x": 0, "y": 0, "w": 5, "d": 4}]}')
+		self.assertFalse(real["generated"])
+		self.assertEqual((real["w"], real["d"]), (5, 4))
+		self.assertIsNone(parse_plan('{"rooms": [{"x": 0}]}'))
+
+		make_unit("_T-EX-7", PROJECT, self.product, 30_000_000)
+		product = next(p for p in get_explorer_data(PROJECT)["products"] if p["name"] == self.product)
+		self.assertTrue(product["plan"]["generated"])
+		plot = make_product(PROJECT, "P10", "Plot 10", category="Plot")
+		data = get_explorer_data(PROJECT)
+		self.assertIsNone(next(p for p in data["products"] if p["name"] == plot.name)["plan"])
