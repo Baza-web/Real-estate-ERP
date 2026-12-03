@@ -13,8 +13,14 @@
   "status",
   "active",
   "cb_basics",
+  "building",
+  "floor",
   "building_label",
   "floor_no",
+  "sb_hold",
+  "held_by",
+  "hold_expiry",
+  "hold_reason",
   "sb_size",
   "area_carpet",
   "area_internal",
@@ -73,7 +79,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Available\nHeld\nReserved\nBooked\nSold\nBlocked",
+   "options": "Available\nHeld\nReserved\nBooked\nAgreement Signed\nRegistered\nHanded Over\nBlocked\nCancelled",
    "read_only": 1
   },
   {
@@ -87,17 +93,58 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "Phase 0 placeholder (plain text). Phase 1 introduces real Building/Floor DocTypes and migrates this via a patch.",
-   "fieldname": "building_label",
-   "fieldtype": "Data",
+   "fieldname": "building",
+   "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Building"
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "Building"
   },
   {
+   "fieldname": "floor",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Floor",
+   "options": "Floor"
+  },
+  {
+   "description": "Denormalized back-compat copy of building.building_name, kept in sync by Property Unit.validate() since structure.py's grouping and the Phase 0 explorer bundle read this field directly. building (above) is the source of truth.",
+   "fieldname": "building_label",
+   "fieldtype": "Data",
+   "label": "Building Label",
+   "read_only": 1
+  },
+  {
+   "description": "Denormalized back-compat copy of floor.floor_no, kept in sync by Property Unit.validate(). floor (above) is the source of truth.",
    "fieldname": "floor_no",
    "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "Floor No"
+   "label": "Floor No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_hold",
+   "fieldtype": "Section Break",
+   "label": "Hold"
+  },
+  {
+   "description": "Set only by services/unit_status.transition() -- never edited directly.",
+   "fieldname": "held_by",
+   "fieldtype": "Link",
+   "label": "Held By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hold_expiry",
+   "fieldtype": "Datetime",
+   "label": "Hold Expiry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hold_reason",
+   "fieldtype": "Small Text",
+   "label": "Hold Reason",
+   "read_only": 1
   },
   {
    "fieldname": "sb_size",

@@ -1,0 +1,90 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-03 00:00:00.000000",
+ "description": "Rates take effect from effective_from until the next record's date. EPF/ETF percentages and the APIT brackets must be confirmed against the current Department of Labour / Inland Revenue notices before being used for a real payroll run -- the APIT brackets in particular are seeded with placeholder figures only (see docs/PHASE1_PLAN.md).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "effective_from",
+  "sb_epf_etf",
+  "epf_employee_percent",
+  "epf_employer_percent",
+  "cb_epf_etf",
+  "etf_percent",
+  "sb_apit",
+  "apit_brackets"
+ ],
+ "fields": [
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "sb_epf_etf",
+   "fieldtype": "Section Break",
+   "label": "EPF / ETF"
+  },
+  {
+   "fieldname": "epf_employee_percent",
+   "fieldtype": "Percent",
+   "label": "EPF Employee %"
+  },
+  {
+   "fieldname": "epf_employer_percent",
+   "fieldtype": "Percent",
+   "label": "EPF Employer %"
+  },
+  {
+   "fieldname": "cb_epf_etf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "etf_percent",
+   "fieldtype": "Percent",
+   "label": "ETF Employer %"
+  },
+  {
+   "fieldname": "sb_apit",
+   "fieldtype": "Section Break",
+   "label": "APIT Brackets"
+  },
+  {
+   "description": "Placeholder figures -- not yet confirmed against the current Inland Revenue APIT tables.",
+   "fieldname": "apit_brackets",
+   "fieldtype": "Table",
+   "label": "APIT Brackets",
+   "options": "LK APIT Bracket"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sri Lanka",
+ "name": "LK Payroll Setting",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "effective_from",
+ "sort_order": "DESC",
+ "states": []
+}

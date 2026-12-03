@@ -30,7 +30,7 @@ class TestExplorerPublicUnit(IntegrationTestCase):
 		self.assertEqual(public["list_price"], 12_000_000)
 
 	def test_non_available_unit_never_exposes_a_price(self):
-		for status in ("Held", "Reserved", "Booked", "Sold", "Blocked"):
+		for status in ("Held", "Reserved", "Booked", "Agreement Signed", "Blocked"):
 			with self.subTest(status=status):
 				unit = make_unit(
 					self.project.name,
@@ -81,3 +81,21 @@ class TestExplorerPublicUnit(IntegrationTestCase):
 
 		with self.assertRaises(frappe.DoesNotExistError):
 			explorer.get_unit(unit.unit_code)
+
+	def test_get_version_changes_after_a_unit_transition(self):
+		from prime_estate.services import unit_status
+
+		unit = make_unit(self.project.name, self.product.name, self.suffix, status="Available")
+
+		version_before = explorer.get_version(self.project.name)
+		unit_status.transition(unit.name, "Held")
+		version_after = explorer.get_version(self.project.name)
+
+		self.assertGreater(version_after, version_before)
+
+	def test_get_version_requires_a_published_project(self):
+		self.project.published = 0
+		self.project.save(ignore_permissions=True)
+
+		with self.assertRaises(frappe.DoesNotExistError):
+			explorer.get_version(self.project.name)

@@ -93,6 +93,15 @@ website_route_rules = [
 # automatically load and sync documents of this doctype from downstream apps
 # importable_doctypes = [doctype_1]
 
+# Fixtures
+# --------
+# "Developer accounts" (Section 2): a Company Type Custom Field on ERPNext's
+# Company, shipped as a fixture rather than a patch so every site that
+# installs this app gets it on migrate, the same as any other fixture.
+fixtures = [
+	{"doctype": "Custom Field", "filters": [["dt", "=", "Company"], ["fieldname", "=", "company_type"]]},
+]
+
 # Jinja
 # ----------
 
@@ -197,6 +206,15 @@ website_route_rules = [
 # 		"prime_estate.tasks.monthly"
 # 	],
 # }
+
+scheduler_events = {
+	"cron": {
+		# Section 4.2: release any Held unit whose hold has expired.
+		"*/5 * * * *": [
+			"prime_estate.services.unit_status.expire_holds",
+		],
+	},
+}
 
 # Testing
 # -------

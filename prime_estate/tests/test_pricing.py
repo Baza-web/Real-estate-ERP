@@ -21,8 +21,8 @@ class TestPricing(IntegrationTestCase):
 		suffix, project, product = self._new_project_and_product()
 		make_unit(project.name, product.name, f"{suffix}-a", status="Available", list_price=1_000_000)
 		make_unit(project.name, product.name, f"{suffix}-b", status="Available", list_price=500_000)
-		# Cheaper than both, but Sold -- must NOT pull price_from down.
-		make_unit(project.name, product.name, f"{suffix}-c", status="Sold", list_price=1)
+		# Cheaper than both, but Agreement Signed (no longer available) -- must NOT pull price_from down.
+		make_unit(project.name, product.name, f"{suffix}-c", status="Agreement Signed", list_price=1)
 
 		totals = pricing.product_unit_totals(product.name)
 		self.assertEqual(totals.price_from, 500_000)
@@ -41,7 +41,7 @@ class TestPricing(IntegrationTestCase):
 
 	def test_no_available_units_gives_zero_range(self):
 		suffix, project, product = self._new_project_and_product()
-		make_unit(project.name, product.name, f"{suffix}-a", status="Sold", list_price=1_000_000)
+		make_unit(project.name, product.name, f"{suffix}-a", status="Agreement Signed", list_price=1_000_000)
 
 		totals = pricing.product_unit_totals(product.name)
 		self.assertEqual(totals.price_from, 0)
@@ -80,6 +80,9 @@ class TestPricing(IntegrationTestCase):
 		# Selling the cheaper unit should push price_from back up.
 		from prime_estate.services import unit_status
 
-		unit_status.transition(unit_b.name, "Sold")
+		unit_status.transition(unit_b.name, "Held")
+		unit_status.transition(unit_b.name, "Reserved")
+		unit_status.transition(unit_b.name, "Booked")
+		unit_status.transition(unit_b.name, "Agreement Signed")
 		project.reload()
 		self.assertEqual(frappe.utils.flt(project.price_from), 3_000_000)

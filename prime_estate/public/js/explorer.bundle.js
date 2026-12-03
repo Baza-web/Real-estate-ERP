@@ -27,9 +27,17 @@ const STATUS_COLORS = {
 	Held: 0xe6b422,
 	Reserved: 0xe6b422,
 	Booked: 0xd98a2e,
-	Sold: 0x9b2c2c,
+	"Agreement Signed": 0xb5401f,
+	Registered: 0x9b2c2c,
+	"Handed Over": 0x9b2c2c,
+	Cancelled: 0xe6b422,
 	Blocked: 0x4a4a4a,
 };
+
+//: Everything past Booked in the 4.1 pipeline reads as "no longer available"
+//: on the masterplan/tower view -- the explorer doesn't need to distinguish
+//: Agreement Signed from Registered from Handed Over at a glance.
+const SOLD_LIKE_STATUSES = new Set(["Agreement Signed", "Registered", "Handed Over"]);
 
 const LIGHTING_PRESETS = {
 	day: { sky: 0x9fd2ff, ambient: 0xffffff, ambientIntensity: 0.9, sun: 0xffffff, sunIntensity: 1.1, fog: 0x9fd2ff },
@@ -58,17 +66,19 @@ async function fetchJSON(method, params) {
 
 function statusColor(statuses) {
 	if (statuses.every((s) => s === "Available")) return STATUS_COLORS.Available;
-	if (statuses.every((s) => s === "Sold" || s === "Blocked")) return STATUS_COLORS.Sold;
+	if (statuses.every((s) => SOLD_LIKE_STATUSES.has(s) || s === "Blocked")) return STATUS_COLORS.Registered;
 	return STATUS_COLORS.Booked;
 }
 
 class Explorer {
-	constructor(data) {
+	constructor(data, version) {
 		this.data = data;
+		this.version = version;
 		this.breadcrumb = [data.project.project_name];
 		this.walkMode = false;
 		this.floorGroups = [];
 		this.plotMeshes = [];
+		this.openUnitCode = null;
 
 		this.scene = new THREE.Scene();
 		this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -122,6 +132,53 @@ class Explorer {
 		this.autoTourEnabled = !prefersReducedMotion;
 		this.clock = new THREE.Clock();
 		this.animate();
+
+		// Anonymous visitors only ever poll for changes (no realtime push to a
+		// guest) -- staff get frappe.publish_realtime directly instead, but
+		// there's no signed-in staff screen for this explorer yet to listen
+		// for it. See docs/PHASE1_PLAN.md.
+		this.pollTimer = setInterval(() => this.pollForUpdates(), 4000);
+	}
+
+	async pollForUpdates() {
+		try {
+			const latestVersion = await fetchJSON("prime_estate.services.explorer.get_version", { slug });
+			if (latestVersion === this.version) return;
+			this.version = latestVersion;
+			const data = await fetchJSON("prime_estate.services.explorer.get_explorer_data", { slug });
+			this.applyLiveUpdate(data);
+		} catch (err) {
+			// A missed poll isn't fatal -- the next one 4s later will catch up.
+			console.error(err);
+		}
+	}
+
+	applyLiveUpdate(data) {
+		this.data = data;
+
+		data.towers.forEach((tower) => {
+			tower.floors.forEach((floor) => {
+				const mesh = this.floorGroups.find(
+					(m) => m.userData.building_label === tower.building_label && m.userData.floor_no === floor.floor_no
+				);
+				if (!mesh) return;
+				mesh.userData.units = floor.units;
+				mesh.material.color.set(statusColor(floor.units.map((u) => u.status)));
+			});
+		});
+
+		(data.masterplan.plots || []).forEach((plot) => {
+			const mesh = this.plotMeshes.find((m) => m.userData.unit.unit_code === plot.unit_code);
+			if (!mesh) return;
+			mesh.userData.unit = plot;
+			mesh.material.color.set(STATUS_COLORS[plot.status] || 0x888888);
+		});
+
+		if (this.openUnitCode) {
+			fetchJSON("prime_estate.services.explorer.get_unit", { unit_code: this.openUnitCode })
+				.then((u) => this.showUnit(u))
+				.catch(() => {});
+		}
 	}
 
 	setLighting(mode, btn) {
@@ -266,6 +323,7 @@ class Explorer {
 	}
 
 	showUnit(unit) {
+		this.openUnitCode = unit.unit_code;
 		unitPanel.hidden = false;
 		const price = unit.list_price ? `LKR ${Number(unit.list_price).toLocaleString()}` : "Price on request";
 		unitBody.innerHTML = `
@@ -281,6 +339,7 @@ class Explorer {
 	}
 
 	hideUnitPanel() {
+		this.openUnitCode = null;
 		unitPanel.hidden = true;
 	}
 
@@ -385,14 +444,17 @@ function renderFallback(data) {
 }
 
 async function main() {
-	const data = await fetchJSON("prime_estate.services.explorer.get_explorer_data", { slug });
+	const [data, version] = await Promise.all([
+		fetchJSON("prime_estate.services.explorer.get_explorer_data", { slug }),
+		fetchJSON("prime_estate.services.explorer.get_version", { slug }),
+	]);
 	loadingEl.classList.add("hidden");
 
 	if (!hasWebGL()) {
 		renderFallback(data);
 		return;
 	}
-	window.__peExplorer = new Explorer(data);
+	window.__peExplorer = new Explorer(data, version);
 }
 
 main().catch((err) => {

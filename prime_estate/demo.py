@@ -1,4 +1,4 @@
-"""Phase 0 demo data.
+"""Phase 0 + Phase 1 demo data.
 
 Run with:
     bench --site <site> execute prime_estate.demo.setup
@@ -10,6 +10,12 @@ phase actually needs (System Manager for the admin). Later phases add the
 rest of the role list from Section 8 of the build prompt as their DocTypes
 land -- there is no Sales Agent/Customer role yet because nothing in Phase 0
 depends on them.
+
+Phase 1 additions: real Building/Floor records for YOLO Residencies' two
+towers (new units are linked to these directly -- building_label/floor_no
+are populated from them by Property Unit.validate(), not the other way
+round); one dated LK Tax Setting/LK Payroll Setting/Foreign Ownership
+Rule/FX Rate Source record each; company_type on the demo company.
 
 All media is a 1x1 placeholder JPEG attached as a real File (so the crop/
 EXIF/perceptual-hash pipeline in services/media.py actually runs on it) --
@@ -47,6 +53,7 @@ TIMES_OF_DAY = ["Day", "Dusk", "Night"]
 def setup():
 	frappe.flags.in_test = frappe.flags.in_test or False
 	_ensure_company()
+	_ensure_sri_lanka_config()
 	amenities = _ensure_amenities()
 
 	apartment = _create_apartment_project()
@@ -83,12 +90,82 @@ def _ensure_fixtures():
 def _ensure_company():
 	_ensure_fixtures()
 	if frappe.db.exists("Company", COMPANY):
+		# "Developer accounts" (Section 2): this demo company runs an
+		# apartment tower, a land subdivision and a housing scheme under one
+		# entity, so "Mixed" is the honest company_type. Set even when the
+		# company already existed from an earlier (Phase 0) run.
+		frappe.db.set_value("Company", COMPANY, "company_type", "Mixed")
 		return
 	company = frappe.new_doc("Company")
 	company.company_name = COMPANY
 	company.default_currency = "LKR"
 	company.country = "Sri Lanka"
+	company.company_type = "Mixed"
 	company.insert(ignore_permissions=True)
+
+
+def _ensure_sri_lanka_config():
+	"""Phase 1's dated Sri Lanka config (Section 3, "Sri Lanka regional"),
+	read everywhere through sri_lanka/rates.py -- never hard-coded. These are
+	placeholder figures for demo purposes only; see docs/PHASE1_PLAN.md for
+	exactly which of these are flagged as unverified against a real source.
+	"""
+	if not frappe.db.exists("LK Tax Setting", {"effective_from": "2024-01-01"}):
+		tax_setting = frappe.new_doc("LK Tax Setting")
+		tax_setting.effective_from = "2024-01-01"
+		tax_setting.vat_rate = 18
+		tax_setting.vat_registration_threshold = 80_000_000
+		tax_setting.sscl_rate = 2.5
+		tax_setting.sscl_threshold = 120_000_000
+		tax_setting.wht_rate = 10
+		for slab_from, slab_to, rate_percent in (
+			(0, 5_000_000, 0),
+			(5_000_000, None, 4),
+		):
+			tax_setting.append(
+				"stamp_duty_slabs",
+				{"slab_from": slab_from, "slab_to": slab_to, "rate_percent": rate_percent},
+			)
+		tax_setting.insert(ignore_permissions=True)
+
+	if not frappe.db.exists("LK Payroll Setting", {"effective_from": "2024-01-01"}):
+		payroll_setting = frappe.new_doc("LK Payroll Setting")
+		payroll_setting.effective_from = "2024-01-01"
+		payroll_setting.epf_employee_percent = 8
+		payroll_setting.epf_employer_percent = 12
+		payroll_setting.etf_percent = 3
+		for bracket_from, bracket_to, rate_percent in (
+			(0, 150_000, 0),
+			(150_000, 233_333, 6),
+			(233_333, None, 18),
+		):
+			payroll_setting.append(
+				"apit_brackets",
+				{"bracket_from": bracket_from, "bracket_to": bracket_to, "rate_percent": rate_percent},
+			)
+		payroll_setting.insert(ignore_permissions=True)
+
+	if not frappe.db.exists("Foreign Ownership Rule", {"effective_from": "2024-01-01"}):
+		frappe.get_doc(
+			{
+				"doctype": "Foreign Ownership Rule",
+				"effective_from": "2024-01-01",
+				"block_freehold_land_to_foreigners": 1,
+				"require_remittance_proof_for_condos": 1,
+				"notes": "Demo placeholder -- confirm against current BOI/Land (Restrictions on Alienation) Act guidance.",
+			}
+		).insert(ignore_permissions=True)
+
+	if not frappe.db.exists("FX Rate Source", {"currency": "USD", "effective_from": "2024-01-01"}):
+		frappe.get_doc(
+			{
+				"doctype": "FX Rate Source",
+				"currency": "USD",
+				"rate": 300.0,
+				"effective_from": "2024-01-01",
+				"source": "Manual",
+			}
+		).insert(ignore_permissions=True)
 
 
 def _ensure_amenities():
@@ -204,6 +281,30 @@ def _new_product(code, **kwargs):
 	return doc
 
 
+def _ensure_building(project, building_name, **kwargs):
+	name = frappe.db.get_value("Building", {"project": project, "building_name": building_name})
+	if name:
+		return frappe.get_doc("Building", name)
+	doc = frappe.new_doc("Building")
+	doc.project = project
+	doc.building_name = building_name
+	doc.update(kwargs)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+def _ensure_floor(building, floor_no, **kwargs):
+	name = frappe.db.get_value("Floor", {"building": building, "floor_no": floor_no})
+	if name:
+		return frappe.get_doc("Floor", name)
+	doc = frappe.new_doc("Floor")
+	doc.building = building
+	doc.floor_no = floor_no
+	doc.update(kwargs)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
 def _new_unit(unit_code, **kwargs):
 	if frappe.db.exists("Property Unit", unit_code):
 		return frappe.get_doc("Property Unit", unit_code)
@@ -284,21 +385,23 @@ def _create_apartment_products_and_units(project):
 			area_carpet_max=p["area_carpet_max"],
 		)
 		for building in p["buildings"]:
+			building_doc = _ensure_building(project.name, building, building_type="Tower", total_floors=15)
 			start_floor = p["floors"] if p["code"] == "YOLO-PH" else 1
 			for floor_no in range(start_floor, start_floor + p["floors"]):
+				floor_doc = _ensure_floor(building_doc.name, floor_no)
 				for seq in range(1, p["units_per_floor"] + 1):
 					unit_code = f"{project.name}-{building.replace(' ', '')}-{floor_no:02d}-{seq}-{p['code']}"
 					status = (
 						"Available"
 						if random.random() > 0.3
-						else random.choice(["Booked", "Sold", "Reserved", "Held"])
+						else random.choice(["Booked", "Agreement Signed", "Reserved", "Held"])
 					)
 					_new_unit(
 						unit_code,
 						project=project.name,
 						project_product=product.name,
-						building_label=building,
-						floor_no=floor_no,
+						building=building_doc.name,
+						floor=floor_doc.name,
 						status=status,
 						area_carpet=p["area_carpet_min"]
 						+ random.randint(0, int(p["area_carpet_max"] - p["area_carpet_min"] or 1)),
@@ -326,7 +429,7 @@ def _create_land_products_and_units(project):
 		)
 		for i in range(1, count + 1):
 			unit_code = f"{project.name}-PLOT-{perches}P-{i:03d}"
-			status = "Available" if random.random() > 0.35 else random.choice(["Booked", "Sold"])
+			status = "Available" if random.random() > 0.35 else random.choice(["Booked", "Agreement Signed"])
 			_new_unit(
 				unit_code,
 				project=project.name,
@@ -362,7 +465,11 @@ def _create_housing_products_and_units(project):
 		)
 		for i in range(1, count + 1):
 			unit_code = f"{project.name}-{code}-{i:02d}"
-			status = "Available" if random.random() > 0.4 else random.choice(["Booked", "Sold", "Reserved"])
+			status = (
+				"Available"
+				if random.random() > 0.4
+				else random.choice(["Booked", "Agreement Signed", "Reserved"])
+			)
 			_new_unit(
 				unit_code,
 				project=project.name,

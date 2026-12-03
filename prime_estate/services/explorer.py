@@ -152,6 +152,28 @@ def get_explorer_data(slug: str) -> dict:
 
 
 @frappe.whitelist(allow_guest=True)
+def get_version(slug: str) -> int:
+	"""Guest-safe polling endpoint: a single integer that changes whenever any
+	unit on this project transitions. The explorer bundle polls this every
+	~4s and only refetches get_explorer_data when the number moves -- guests
+	never get a realtime push (see "Lessons already learned": anonymous
+	visitors get version polling, realtime push is for signed-in staff only).
+	Signed-in staff get frappe.publish_realtime("unit_status", ...) directly
+	from services/unit_status.transition() instead; there is no staff-facing
+	explorer screen yet to listen for it (docs/PHASE1_PLAN.md, deviation 5).
+
+	Backed by a plain redis counter (bumped in unit_status.transition()), not
+	a modified-time lookup -- two transitions inside the same second would be
+	indistinguishable by timestamp alone.
+	"""
+	if not frappe.db.get_value("Development Project", slug, "published"):
+		frappe.throw(frappe._("Project not found."), frappe.DoesNotExistError)
+
+	raw = frappe.cache.get(frappe.cache.make_key(f"explorer-version:{slug}"))
+	return int(raw or 0)
+
+
+@frappe.whitelist(allow_guest=True)
 def get_unit(unit_code: str) -> dict:
 	"""Guest-safe single-unit lookup for the explorer's unit panel."""
 	name = frappe.db.get_value("Property Unit", {"unit_code": unit_code, "active": 1}, "name")

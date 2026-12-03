@@ -15,6 +15,25 @@ class DevelopmentProject(Document):
 					"<code>yolo-homes</code>"
 				)
 			)
+		self._apply_foreign_ownership_rule()
+
+	def _apply_foreign_ownership_rule(self):
+		"""Section 3's Sri Lanka regional module, wired in: freehold land
+		cannot legally be sold to foreign buyers while the active
+		Foreign Ownership Rule blocks it -- read through sri_lanka.rates,
+		never a hard-coded check here."""
+		if self.project_type != "Land":
+			return
+
+		from prime_estate.sri_lanka import rates
+
+		rule = rates.get_foreign_ownership_rule(self.launch_date)
+		if rule and rule.block_freehold_land_to_foreigners:
+			self.foreign_buyer_eligible = 0
+			if not self.foreign_buyer_notes:
+				self.foreign_buyer_notes = frappe._(
+					"Freehold land cannot be sold to foreign buyers under current Sri Lankan regulation."
+				)
 
 	def before_insert(self):
 		self._create_erp_project()

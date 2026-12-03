@@ -211,12 +211,11 @@
    "label": "Address"
   },
   {
-   "description": "Placeholder Select until the Sri Lanka module's District master lands (Phase 1); will migrate to a Link via patch.",
    "fieldname": "district",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "District",
-   "options": "\nAmpara\nAnuradhapura\nBadulla\nBatticaloa\nColombo\nGalle\nGampaha\nHambantota\nJaffna\nKalutara\nKandy\nKegalle\nKilinochchi\nKurunegala\nMannar\nMatale\nMatara\nMonaragala\nMullaitivu\nNuwara Eliya\nPolonnaruwa\nPuttalam\nRatnapura\nTrincomalee\nVavuniya"
+   "options": "District"
   },
   {
    "fieldname": "city",

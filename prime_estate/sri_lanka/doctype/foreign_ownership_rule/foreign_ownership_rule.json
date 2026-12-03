@@ -1,0 +1,71 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-03 00:00:00.000000",
+ "description": "Rates take effect from effective_from until the next record's date. Confirm against current BOI/Land (Restrictions on Alienation) Act guidance before relying on this for a real transaction.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "effective_from",
+  "block_freehold_land_to_foreigners",
+  "require_remittance_proof_for_condos",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "description": "Sri Lanka's Land (Restrictions on Alienation) Act blocks freehold land transfer to foreigners and foreign-controlled companies.",
+   "fieldname": "block_freehold_land_to_foreigners",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Block Freehold Land to Foreigners"
+  },
+  {
+   "default": "1",
+   "description": "A foreign buyer purchasing a condominium unit must remit the purchase price through a bank from outside Sri Lanka.",
+   "fieldname": "require_remittance_proof_for_condos",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Require Inward Remittance Proof for Condo Purchases"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sri Lanka",
+ "name": "Foreign Ownership Rule",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "effective_from",
+ "sort_order": "DESC",
+ "states": []
+}
