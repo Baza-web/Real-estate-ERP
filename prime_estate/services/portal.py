@@ -40,9 +40,7 @@ def validate_sales_order(doc, method=None):
 	)
 	if clashing:
 		frappe.throw(
-			_("Property Unit {0} is already on Sales Order {1}.").format(
-				doc.property_unit, clashing[0]
-			)
+			_("Property Unit {0} is already on Sales Order {1}.").format(doc.property_unit, clashing[0])
 		)
 
 
@@ -73,25 +71,15 @@ def _get_or_create_item_for_product(project_product: str) -> str:
 	return item_code
 
 
-@frappe.whitelist()
-def grant_portal_access(sales_order: str) -> dict:
-	"""Staff-only action (see the "Grant Portal Access" button on the Sales
-	Order form): give the order's buyer a portal login tied to their
-	Customer, so they can see my_units() below. Idempotent -- calling this
-	again for the same order/customer is a no-op past the first call.
-	"""
-	so = frappe.get_doc("Sales Order", sales_order)
-	if not so.contact_email:
-		frappe.throw(_("Sales Order {0} has no contact email to grant portal access to.").format(so.name))
-
-	email = so.contact_email.strip().lower()
-	customer = frappe.get_doc("Customer", so.customer)
+def _grant_portal_access(customer_name: str, email: str, contact_name: str) -> dict:
+	email = email.strip().lower()
+	customer = frappe.get_doc("Customer", customer_name)
 
 	if not frappe.db.exists("Contact", {"email_id": email}):
 		contact = frappe.get_doc(
 			{
 				"doctype": "Contact",
-				"first_name": so.contact_person or so.customer_name,
+				"first_name": contact_name or customer.customer_name,
 				"email_ids": [{"email_id": email, "is_primary": 1}],
 				"links": [{"link_doctype": "Customer", "link_name": customer.name}],
 			}
@@ -103,7 +91,7 @@ def grant_portal_access(sales_order: str) -> dict:
 			{
 				"doctype": "User",
 				"email": email,
-				"first_name": so.contact_person or so.customer_name,
+				"first_name": contact_name or customer.customer_name,
 				"user_type": "Website User",
 				"send_welcome_email": 1,
 			}
@@ -117,9 +105,125 @@ def grant_portal_access(sales_order: str) -> dict:
 	return {"customer": customer.name, "user": email, "already_granted": already_granted}
 
 
+@frappe.whitelist()
+def grant_portal_access(sales_order: str) -> dict:
+	"""Staff-only action (see the "Grant Portal Access" button on the Sales
+	Order form): give the order's buyer a portal login tied to their
+	Customer, so they can see my_units() below. Idempotent -- calling this
+	again for the same order/customer is a no-op past the first call.
+	"""
+	so = frappe.get_doc("Sales Order", sales_order)
+	if not so.contact_email:
+		frappe.throw(_("Sales Order {0} has no contact email to grant portal access to.").format(so.name))
+
+	return _grant_portal_access(so.customer, so.contact_email, so.contact_person or so.customer_name)
+
+
+@frappe.whitelist()
+def grant_portal_access_for_sale_contract(sale_contract: str) -> dict:
+	"""Same as grant_portal_access() above, but for a Sale Contract -- which
+	has no contact_email field of its own, so this reads the Customer's own
+	primary-contact email instead (Customer.email_id, fetched from
+	Customer Primary Contact)."""
+	sc = frappe.get_doc("Sale Contract", sale_contract)
+	customer = frappe.get_doc("Customer", sc.customer)
+	if not customer.email_id:
+		frappe.throw(
+			_(
+				"Customer {0} has no primary contact email to grant portal access to --"
+				" set a Customer Primary Contact first."
+			).format(customer.name)
+		)
+
+	return _grant_portal_access(customer.name, customer.email_id, customer.customer_name)
+
+
+def _unit_payload(reference_doctype: str, reference_name: str, unit, schedule_rows: list[dict]) -> dict:
+	project = frappe.get_cached_doc("Development Project", unit.project)
+
+	# Computed from payment_amount/paid_amount, not each row's own
+	# `outstanding` field: ERPNext only keeps `outstanding` in sync with
+	# `paid_amount` across a real Payment Entry reconciliation -- at submit
+	# time it's reset assuming nothing's been settled yet.
+	schedule = [
+		{
+			"description": row.description,
+			"due_date": row.due_date,
+			"amount": flt(row.payment_amount),
+			"paid": flt(row.paid_amount),
+			"outstanding": flt(row.payment_amount) - flt(row.paid_amount),
+		}
+		for row in schedule_rows
+	]
+	total = sum(row["amount"] for row in schedule)
+	paid = sum(row["paid"] for row in schedule)
+
+	return {
+		"reference_doctype": reference_doctype,
+		"reference_name": reference_name,
+		"unit_code": unit.unit_code,
+		"project_name": project.project_name,
+		"project_slug": project.name,
+		"status": unit.status,
+		"payment": {
+			"total": total,
+			"paid": paid,
+			"outstanding": total - paid,
+			"schedule": schedule,
+		},
+	}
+
+
+def _sales_order_units(customers: list[str]) -> list[dict]:
+	orders = frappe.get_all(
+		"Sales Order",
+		filters={
+			"customer": ["in", customers],
+			"docstatus": ["!=", 2],
+			"property_unit": ["is", "set"],
+		},
+		fields=["name", "property_unit"],
+	)
+
+	units = []
+	for order in orders:
+		unit = frappe.get_doc("Property Unit", order.property_unit)
+		rows = frappe.get_all(
+			"Payment Schedule",
+			filters={"parent": order.name, "parenttype": "Sales Order"},
+			fields=["description", "due_date", "payment_amount", "paid_amount"],
+			order_by="idx",
+		)
+		units.append(_unit_payload("Sales Order", order.name, unit, rows))
+	return units
+
+
+def _sale_contract_units(customers: list[str]) -> list[dict]:
+	# Only submitted (signed) contracts -- a buyer shouldn't see a still-
+	# negotiable draft's tentative price/schedule.
+	contracts = frappe.get_all(
+		"Sale Contract",
+		filters={"customer": ["in", customers], "docstatus": 1},
+		fields=["name", "unit"],
+	)
+
+	units = []
+	for contract in contracts:
+		unit = frappe.get_doc("Property Unit", contract.unit)
+		rows = frappe.get_all(
+			"Sale Contract Payment Schedule",
+			filters={"parent": contract.name, "parenttype": "Sale Contract"},
+			fields=["description", "due_date", "payment_amount", "paid_amount"],
+			order_by="idx",
+		)
+		units.append(_unit_payload("Sale Contract", contract.name, unit, rows))
+	return units
+
+
 def my_units(user: str | None = None) -> list[dict]:
-	"""The curated payload for /my-units: only this buyer's own units, with
-	their live status and payment summary. Mirrors
+	"""The curated payload for /my-units: only this buyer's own units (be it
+	via a Sales Order or a signed Sale Contract), with their live status and
+	a per-instalment payment schedule. Mirrors
 	services.explorer.public_unit()'s discipline -- no internal notes, no
 	hold fields, no other buyer's data.
 	"""
@@ -133,47 +237,24 @@ def my_units(user: str | None = None) -> list[dict]:
 	if not customers:
 		return []
 
-	orders = frappe.get_all(
-		"Sales Order",
-		filters={
-			"customer": ["in", customers],
-			"docstatus": ["!=", 2],
-			"property_unit": ["is", "set"],
-		},
-		fields=["name", "property_unit", "transaction_date", "grand_total"],
+	return _sales_order_units(customers) + _sale_contract_units(customers)
+
+
+def order_detail(user: str, reference_name: str) -> dict | None:
+	"""Looks up exactly one of this buyer's own units by name -- same
+	authorization and payload shape as my_units(), for /orders/<name>. Never
+	returns another buyer's order, even if the name is guessed."""
+	user = user or frappe.session.user
+	if user == "Guest" or not reference_name:
+		return None
+
+	customers = frappe.get_all(
+		"Portal User", filters={"parenttype": "Customer", "user": user}, pluck="parent"
 	)
+	if not customers:
+		return None
 
-	units = []
-	for order in orders:
-		unit = frappe.get_doc("Property Unit", order.property_unit)
-		project = frappe.get_cached_doc("Development Project", unit.project)
-		schedule = frappe.get_all(
-			"Payment Schedule",
-			filters={"parent": order.name, "parenttype": "Sales Order"},
-			fields=["payment_amount", "paid_amount"],
-			order_by="idx",
-		)
-		# Computed from payment_amount/paid_amount, not the schedule row's own
-		# `outstanding` field: ERPNext only keeps `outstanding` in sync with
-		# `paid_amount` across a real Payment Entry reconciliation -- at
-		# submit time it's reset assuming nothing's been settled yet.
-		total = sum(flt(row.payment_amount) for row in schedule)
-		paid = sum(flt(row.paid_amount) for row in schedule)
-		outstanding = total - paid
-
-		units.append(
-			{
-				"sales_order": order.name,
-				"unit_code": unit.unit_code,
-				"project_name": project.project_name,
-				"project_slug": project.name,
-				"status": unit.status,
-				"payment": {
-					"total": total,
-					"paid": paid,
-					"outstanding": outstanding,
-				},
-			}
-		)
-
-	return units
+	for unit in _sales_order_units(customers) + _sale_contract_units(customers):
+		if unit["reference_name"] == reference_name:
+			return unit
+	return None

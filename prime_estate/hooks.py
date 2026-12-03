@@ -67,6 +67,7 @@ doctype_js = {
 	"Development Project": "public/js/development_project.js",
 	"Payment Plan Template": "public/js/payment_plan_template.js",
 	"Unit Booking": "public/js/unit_booking.js",
+	"Sale Contract": "public/js/sale_contract.js",
 }
 
 # Svg Icons
@@ -99,6 +100,7 @@ doctype_js = {
 website_route_rules = [
 	{"from_route": "/projects/<slug>", "to_route": "projects/project"},
 	{"from_route": "/explore/<slug>", "to_route": "explore/explore"},
+	{"from_route": "/orders/<name>", "to_route": "orders/order"},
 ]
 
 # automatically load and sync documents of this doctype from downstream apps

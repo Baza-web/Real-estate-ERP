@@ -8,11 +8,13 @@ None of these functions call frappe.db.commit() themselves, same as every
 other service in this app.
 
 Unit Booking never writes Property Unit.status directly either: every move
-goes through services.unit_status.transition(), which is what actually
+goes through services.unit_status.transition() (via its shared
+advance_to()/release_to_available() helpers, which walk
+unit_status.COMMITTED_SALE_PATH one hop at a time), which is what actually
 guards against two bookings racing for the same unit. This module only
-decides *which* transitions a booking action implies, and walks the
-Available -> Held -> Reserved -> Booked path (or releases back off it) one
-transition() call at a time.
+decides *which* transitions a booking action implies -- a Unit Booking
+itself never pushes a unit past "Booked"; Agreement Signed onward is the
+Sale Contract phase's job.
 """
 
 import frappe
@@ -20,10 +22,6 @@ from frappe import _
 from frappe.utils import flt, nowdate
 
 from prime_estate.services import unit_status
-
-#: The only path a Unit Booking ever pushes a unit along. Agreement Signed
-#: onward is the Sale Contract phase's job, not this one's.
-_COMMITTED_SALE_PATH = ["Available", "Held", "Reserved", "Booked"]
 
 DOC_TRANSITIONS: dict[str, set[str]] = {
 	"Draft": {"KYC Pending", "Cancelled"},
@@ -40,42 +38,6 @@ def _require_transition(doc, new_status: str) -> None:
 		frappe.throw(_("Cannot move booking {0} from {1} to {2}.").format(doc.name, doc.status, new_status))
 
 
-def _advance_unit_to(unit: str, target: str, reference_name: str) -> None:
-	"""Walks the committed-sale path forward from wherever the unit
-	currently sits to `target`, one guarded services.unit_status.transition()
-	call per step."""
-	current = frappe.db.get_value("Property Unit", unit, "status")
-	if current not in _COMMITTED_SALE_PATH or target not in _COMMITTED_SALE_PATH:
-		frappe.throw(
-			_("Unit {0} is {1}, which a booking can't move toward {2}.").format(unit, current, target)
-		)
-
-	start, end = _COMMITTED_SALE_PATH.index(current), _COMMITTED_SALE_PATH.index(target)
-	for step in _COMMITTED_SALE_PATH[start + 1 : end + 1]:
-		unit_status.transition(unit, step, reference_doctype="Unit Booking", reference_name=reference_name)
-
-
-def _release_unit(unit: str, reference_name: str) -> None:
-	"""The reverse of _advance_unit_to(), for cancelling a booking. Held
-	allows a direct hop back to Available; Reserved/Booked don't (Section
-	4.1's graph), so those detour through Cancelled first, same as a Held
-	hold's own expiry path."""
-	current = frappe.db.get_value("Property Unit", unit, "status")
-	if current == "Held":
-		unit_status.transition(
-			unit, "Available", reference_doctype="Unit Booking", reference_name=reference_name
-		)
-	elif current in ("Reserved", "Booked"):
-		unit_status.transition(
-			unit, "Cancelled", reference_doctype="Unit Booking", reference_name=reference_name
-		)
-		unit_status.transition(
-			unit, "Available", reference_doctype="Unit Booking", reference_name=reference_name
-		)
-	# Available/Blocked/anything else: this booking doesn't own the unit's
-	# current state, so there's nothing to release.
-
-
 @frappe.whitelist()
 def submit_for_kyc(booking: str) -> None:
 	"""Draft -> KYC Pending: every KYC field is filled, and the unit moves
@@ -89,7 +51,7 @@ def submit_for_kyc(booking: str) -> None:
 	if missing:
 		frappe.throw(_("Fill in all KYC fields before submitting: {0}").format(", ".join(missing)))
 
-	_advance_unit_to(doc.unit, "Reserved", doc.name)
+	unit_status.advance_to(doc.unit, "Reserved", "Unit Booking", doc.name)
 
 	doc.kyc_verified = 1
 	doc.status = "KYC Pending"
@@ -175,7 +137,7 @@ def confirm_booking(booking: str) -> None:
 	if not doc.booking_fee_payment_entry:
 		frappe.throw(_("Booking {0} has no booking fee recorded yet.").format(doc.name))
 
-	_advance_unit_to(doc.unit, "Booked", doc.name)
+	unit_status.advance_to(doc.unit, "Booked", "Unit Booking", doc.name)
 
 	doc.status = "Booked"
 	doc.save(ignore_permissions=True)
@@ -190,7 +152,7 @@ def cancel_booking(booking: str, reason: str | None = None) -> None:
 	doc = frappe.get_doc("Unit Booking", booking)
 	_require_transition(doc, "Cancelled")
 
-	_release_unit(doc.unit, doc.name)
+	unit_status.release_to_available(doc.unit, "Unit Booking", doc.name)
 
 	doc.status = "Cancelled"
 	if reason:

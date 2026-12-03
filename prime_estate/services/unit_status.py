@@ -34,6 +34,12 @@ TRANSITIONS: dict[str, set[str]] = {
 	"Cancelled": {"Available"},
 }
 
+#: The committed-sale path a booking/contract walks a unit along, one
+#: transition() hop at a time -- shared by services/booking.py (which only
+#: ever walks as far as "Booked") and services/sale_contract.py (which walks
+#: one hop further, to "Agreement Signed").
+COMMITTED_SALE_PATH = ["Available", "Held", "Reserved", "Booked", "Agreement Signed"]
+
 #: Default soft-hold window when the caller doesn't specify one.
 DEFAULT_HOLD_MINUTES = 15
 
@@ -121,6 +127,38 @@ def transition(
 			# Already expired (LOCK_TIMEOUT_SECONDS) or already released --
 			# either way there's nothing left to clean up.
 			pass
+
+
+def advance_to(unit: str, target: str, reference_doctype: str, reference_name: str) -> None:
+	"""Walks COMMITTED_SALE_PATH forward from wherever `unit` currently sits
+	to `target`, one guarded transition() call per hop -- e.g. a unit already
+	Reserved moving to Agreement Signed goes Reserved -> Booked -> Agreement
+	Signed, not a single illegal jump."""
+	current = frappe.db.get_value("Property Unit", unit, "status")
+	if current not in COMMITTED_SALE_PATH or target not in COMMITTED_SALE_PATH:
+		frappe.throw(frappe._("Unit {0} is {1}, which can't move toward {2}.").format(unit, current, target))
+
+	start, end = COMMITTED_SALE_PATH.index(current), COMMITTED_SALE_PATH.index(target)
+	if start > end:
+		frappe.throw(frappe._("Unit {0} is already past {1} (it's {2}).").format(unit, target, current))
+
+	for step in COMMITTED_SALE_PATH[start + 1 : end + 1]:
+		transition(unit, step, reference_doctype=reference_doctype, reference_name=reference_name)
+
+
+def release_to_available(unit: str, reference_doctype: str, reference_name: str) -> None:
+	"""The reverse of advance_to(), for cancelling a booking/contract. Held
+	allows a direct hop back to Available; anything further along
+	(Reserved/Booked/Agreement Signed) doesn't (Section 4.1's graph), so
+	those detour through Cancelled first, same as a Held hold's own expiry
+	path. Available/Blocked/anything else: the caller doesn't own the unit's
+	current state, so there's nothing to release."""
+	current = frappe.db.get_value("Property Unit", unit, "status")
+	if current == "Held":
+		transition(unit, "Available", reference_doctype=reference_doctype, reference_name=reference_name)
+	elif current in ("Reserved", "Booked", "Agreement Signed"):
+		transition(unit, "Cancelled", reference_doctype=reference_doctype, reference_name=reference_name)
+		transition(unit, "Available", reference_doctype=reference_doctype, reference_name=reference_name)
 
 
 def expire_holds() -> None:

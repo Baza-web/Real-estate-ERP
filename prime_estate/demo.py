@@ -704,7 +704,7 @@ def _create_sales_pipeline_demo_data(project):
 		limit_page_length=2,
 	)
 	if len(units) >= 1:
-		_ensure_unit_booking(
+		kasun_booking = _ensure_unit_booking(
 			units[0],
 			customer_name="Demo Buyer - Kasun Silva",
 			channel_partner=agency.name,
@@ -715,6 +715,7 @@ def _create_sales_pipeline_demo_data(project):
 			),
 			progress_to="Booked",
 		)
+		_ensure_sale_contract(kasun_booking, down_payment_plan.name, "kasun.silva.demo@example.com")
 	if len(units) >= 2:
 		_ensure_unit_booking(
 			units[1],
@@ -835,6 +836,50 @@ def _ensure_unit_booking(
 		booking.confirm_booking(doc.name)
 
 	doc.reload()
+	return doc
+
+
+def _ensure_sale_contract(unit_booking, payment_plan_template, contact_email):
+	"""Phase 2c: carries a Booked Unit Booking the rest of the way -- a
+	submitted Sale Contract, the unit at Agreement Signed, its Revenue
+	Contract stub, and portal access granted so /my-units -> /orders/<name>
+	has a real monthly schedule to show."""
+	existing = frappe.get_all(
+		"Sale Contract",
+		filters={"unit_booking": unit_booking.name, "docstatus": ["!=", 2]},
+		limit=1,
+		pluck="name",
+	)
+	if existing:
+		return frappe.get_doc("Sale Contract", existing[0])
+
+	customer = frappe.get_doc("Customer", unit_booking.customer)
+	if not customer.customer_primary_contact:
+		contact = frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": customer.customer_name,
+				"email_ids": [{"email_id": contact_email, "is_primary": 1}],
+				"links": [{"link_doctype": "Customer", "link_name": customer.name}],
+			}
+		)
+		contact.insert(ignore_permissions=True)
+		customer.customer_primary_contact = contact.name
+		customer.save(ignore_permissions=True)
+		customer.reload()
+
+	unit = frappe.get_doc("Property Unit", unit_booking.unit)
+
+	doc = frappe.new_doc("Sale Contract")
+	doc.unit = unit_booking.unit
+	doc.customer = customer.name
+	doc.unit_booking = unit_booking.name
+	doc.agreed_price = unit.list_price
+	doc.payment_plan_template = payment_plan_template
+	doc.insert(ignore_permissions=True)
+	doc.submit()
+
+	portal.grant_portal_access_for_sale_contract(doc.name)
 	return doc
 
 

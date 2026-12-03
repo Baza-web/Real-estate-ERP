@@ -1,0 +1,90 @@
+"""Phase 2c's Sale Contract: the standalone legal/financial record a buyer
+signs once Unit Booking's KYC+fee flow (if any) is done. Self-contained --
+it owns its own `schedule` child table (built from its Payment Plan
+Template's underlying Payment Terms Template via ERPNext's own
+_get_payment_terms(), rather than auto-creating a Sales Order) so a later
+phase can read `schedule` directly when it starts invoicing against it.
+
+Rule: Sale Contract never writes Property Unit.status directly -- on_submit/
+on_cancel below go through services.unit_status.advance_to()/
+release_to_available(), same discipline as services/booking.py.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from prime_estate.services import unit_status
+
+
+def generate_schedule(doc) -> None:
+	"""Called from Sale Contract.validate() while still a draft (docstatus
+	== 0): (re)builds `schedule` from Payment Plan Template + Agreed Price +
+	Contract Date. Reuses ERPNext's own payment-terms arithmetic
+	(_get_payment_terms()) rather than re-deriving due-date math here.
+	"""
+	from erpnext.controllers.accounts_controller import _get_payment_terms
+
+	doc.set("schedule", [])
+	if not (doc.payment_plan_template and doc.agreed_price and doc.contract_date):
+		return
+
+	payment_terms_template = frappe.db.get_value(
+		"Payment Plan Template", doc.payment_plan_template, "payment_terms_template"
+	)
+	if not payment_terms_template:
+		frappe.throw(
+			_(
+				"Payment Plan Template {0} has no generated schedule yet -- use its"
+				' "Generate Schedule" button, or link an existing Payment Terms Template.'
+			).format(doc.payment_plan_template)
+		)
+
+	terms = (
+		_get_payment_terms(
+			payment_terms_template,
+			posting_date=doc.contract_date,
+			grand_total=flt(doc.agreed_price),
+			base_grand_total=flt(doc.agreed_price),
+		)
+		or []
+	)
+
+	for term in terms:
+		doc.append(
+			"schedule",
+			{
+				"description": term.description,
+				"due_date": term.due_date,
+				"invoice_portion": term.invoice_portion,
+				"payment_amount": term.payment_amount,
+				"outstanding": term.outstanding,
+			},
+		)
+
+
+def on_submit(doc) -> None:
+	"""Books the sale: advances the unit to Agreement Signed and creates a
+	minimal Revenue Contract stub (transaction price + method only -- actual
+	revenue recognition computation is a later phase)."""
+	unit_status.advance_to(doc.unit, "Agreement Signed", "Sale Contract", doc.name)
+
+	revenue_contract = frappe.get_doc(
+		{
+			"doctype": "Revenue Contract",
+			"sale_contract": doc.name,
+			"transaction_price": doc.agreed_price,
+		}
+	)
+	revenue_contract.insert(ignore_permissions=True)
+	doc.db_set("revenue_contract", revenue_contract.name, update_modified=False)
+
+
+def on_cancel(doc) -> None:
+	"""Releases the unit back toward Available and marks the Revenue
+	Contract stub Cancelled -- never deleted, since it's a historical
+	record."""
+	unit_status.release_to_available(doc.unit, "Sale Contract", doc.name)
+
+	if doc.revenue_contract and frappe.db.exists("Revenue Contract", doc.revenue_contract):
+		frappe.db.set_value("Revenue Contract", doc.revenue_contract, "status", "Cancelled")

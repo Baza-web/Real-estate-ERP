@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ title }} | Reality Flow</title>
+	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+</head>
+<body class="pe-page">
+	<nav class="pe-nav">
+		<a href="/projects">Reality Flow</a>
+		<a href="/my-units">My Units</a>
+		<a href="/me">My Profile</a>
+	</nav>
+
+	<header class="pe-hero">
+		<h1>{{ order.unit_code }}</h1>
+		<p>{{ order.project_name }} &middot; <span class="pe-tag">{{ order.status }}</span></p>
+	</header>
+
+	<section class="pe-section">
+		<h2>Summary</h2>
+		<span class="pe-meta">Total Price: LKR {{ "{:,.0f}".format(order.payment.total) }}</span><br>
+		<span class="pe-meta">Paid So Far: LKR {{ "{:,.0f}".format(order.payment.paid) }}</span><br>
+		<span class="pe-price">Outstanding: LKR {{ "{:,.0f}".format(order.payment.outstanding) }}</span>
+	</section>
+
+	<section class="pe-section">
+		<h2>Monthly Payment Schedule</h2>
+	</section>
+	<div class="pe-table-wrap">
+		<table class="pe-table">
+			<thead>
+				<tr>
+					<th>Instalment</th>
+					<th>Due Date</th>
+					<th class="pe-amount-cell">Amount</th>
+					<th class="pe-amount-cell">Paid</th>
+					<th class="pe-amount-cell">Outstanding</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for row in order.payment.schedule %}
+				<tr>
+					<td>{{ row.description }}</td>
+					<td>{{ row.due_date }}</td>
+					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(row.amount) }}</td>
+					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(row.paid) }}</td>
+					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(row.outstanding) }}</td>
+				</tr>
+				{% else %}
+				<tr><td colspan="5">No payment schedule yet.</td></tr>
+				{% endfor %}
+			</tbody>
+			<tfoot>
+				<tr>
+					<td colspan="2">Total</td>
+					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(order.payment.total) }}</td>
+					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(order.payment.paid) }}</td>
+					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(order.payment.outstanding) }}</td>
+				</tr>
+			</tfoot>
+		</table>
+	</div>
+
+	<footer class="pe-footer">&copy; Reality Flow</footer>
+</body>
+</html>

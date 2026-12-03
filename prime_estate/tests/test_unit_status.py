@@ -79,6 +79,42 @@ class TestUnitStatus(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			log.delete(ignore_permissions=True)
 
+	def test_advance_to_walks_every_hop_to_the_target(self):
+		# A real, existing document as the reference -- Unit Status Log's
+		# reference_name is a Dynamic Link and validates it exists.
+		unit_status.advance_to(self.unit.name, "Agreement Signed", "Property Unit", self.unit.name)
+		self.assertEqual(frappe.db.get_value("Property Unit", self.unit.name, "status"), "Agreement Signed")
+
+		logs = frappe.get_all(
+			"Unit Status Log",
+			filters={"unit": self.unit.name, "reference_doctype": "Property Unit"},
+			fields=["old_status", "new_status"],
+			order_by="creation",
+		)
+		self.assertEqual(
+			[(log.old_status, log.new_status) for log in logs],
+			[
+				("Available", "Held"),
+				("Held", "Reserved"),
+				("Reserved", "Booked"),
+				("Booked", "Agreement Signed"),
+			],
+		)
+
+	def test_advance_to_rejects_a_unit_already_past_the_target(self):
+		unit_status.advance_to(self.unit.name, "Booked", "Property Unit", self.unit.name)
+		with self.assertRaises(frappe.ValidationError):
+			unit_status.advance_to(self.unit.name, "Reserved", "Property Unit", self.unit.name)
+
+	def test_release_to_available_detours_through_cancelled_once_reserved(self):
+		unit_status.advance_to(self.unit.name, "Reserved", "Property Unit", self.unit.name)
+		unit_status.release_to_available(self.unit.name, "Property Unit", self.unit.name)
+		self.assertEqual(frappe.db.get_value("Property Unit", self.unit.name, "status"), "Available")
+
+	def test_release_to_available_leaves_an_untouched_unit_alone(self):
+		unit_status.release_to_available(self.unit.name, "Property Unit", self.unit.name)
+		self.assertEqual(frappe.db.get_value("Property Unit", self.unit.name, "status"), "Available")
+
 	def test_expire_holds_releases_past_expiry(self):
 		unit_status.transition(self.unit.name, "Held", hold_minutes=15)
 		# Simulate the hold having expired already.

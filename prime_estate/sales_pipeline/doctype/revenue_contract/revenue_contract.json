@@ -1,0 +1,103 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:RC-{sale_contract}",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sale_contract",
+  "unit",
+  "customer",
+  "cb_basics",
+  "transaction_price",
+  "revenue_recognition_method",
+  "status"
+ ],
+ "fields": [
+  {
+   "description": "Created by services.sale_contract.on_submit() -- one per submitted Sale Contract.",
+   "fieldname": "sale_contract",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sale Contract",
+   "options": "Sale Contract",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fetch_from": "sale_contract.unit",
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Unit",
+   "options": "Property Unit",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "sale_contract.customer",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "transaction_price",
+   "fieldtype": "Currency",
+   "label": "Transaction Price",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "Classification only -- the actual revenue recognition computation is a later phase.",
+   "fieldname": "revenue_recognition_method",
+   "fieldtype": "Select",
+   "label": "Revenue Recognition Method",
+   "options": "Point in Time\nOver Time"
+  },
+  {
+   "default": "Pending Computation",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Pending Computation\nCancelled",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Revenue Contract",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

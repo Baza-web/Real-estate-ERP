@@ -28,7 +28,7 @@
 				<span class="pe-meta">Total: LKR {{ "{:,.0f}".format(u.payment.total) }}</span>
 				<span class="pe-meta">Paid: LKR {{ "{:,.0f}".format(u.payment.paid) }}</span>
 				<span class="pe-meta">Outstanding: LKR {{ "{:,.0f}".format(u.payment.outstanding) }}</span>
-				<a class="pe-btn" href="/orders/{{ u.sales_order }}">View Payment Schedule</a>
+				<a class="pe-btn" href="/orders/{{ u.reference_name }}">View Payment Schedule</a>
 			</div>
 		</div>
 		{% else %}

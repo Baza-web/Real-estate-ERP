@@ -180,6 +180,49 @@
 	cursor: pointer;
 }
 
+.pe-table-wrap {
+	max-width: 1000px;
+	margin: 0 auto;
+	padding: 0 2rem 2.5rem;
+	overflow-x: auto;
+}
+
+.pe-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+}
+
+.pe-table th,
+.pe-table td {
+	padding: 0.75rem 1rem;
+	text-align: left;
+	border-bottom: 1px solid rgba(201, 163, 75, 0.15);
+	white-space: nowrap;
+}
+
+.pe-table th {
+	color: var(--pe-gold);
+	font-size: 0.72rem;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.pe-table td {
+	color: var(--pe-white);
+}
+
+.pe-table tfoot td {
+	color: var(--pe-gold-soft);
+	font-weight: 600;
+	border-bottom: none;
+	border-top: 1px solid rgba(201, 163, 75, 0.25);
+}
+
+.pe-table .pe-amount-cell {
+	text-align: right;
+}
+
 .pe-footer {
 	text-align: center;
 	color: var(--pe-grey);
