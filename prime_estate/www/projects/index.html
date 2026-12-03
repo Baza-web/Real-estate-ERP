@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Projects | Prime Estate</title>
+	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+</head>
+<body class="pe-page">
+	<nav class="pe-nav">
+		<a href="/projects">Prime Estate</a>
+		<a href="/projects">Projects</a>
+	</nav>
+
+	<header class="pe-hero">
+		<h1>Our Projects</h1>
+		<p>Land, houses and condominium apartments across Sri Lanka, on instalment plans built for local, diaspora and foreign buyers.</p>
+	</header>
+
+	<main class="pe-grid">
+		{% for p in projects %}
+		<a class="pe-card" href="/projects/{{ p.name }}" style="text-decoration:none;">
+			{% if p.hero_image %}
+			<img src="{{ p.hero_image }}" alt="{{ p.project_name }}">
+			{% else %}
+			<img src="/assets/prime_estate/images/placeholder-hero.svg" alt="{{ p.project_name }}">
+			{% endif %}
+			<div class="pe-card-body">
+				<span class="pe-tag">{{ p.project_type }} &middot; {{ p.status }}</span>
+				<h3>{{ p.project_name }}</h3>
+				<span class="pe-meta">{{ p.city or p.district or "" }}</span>
+				{% if p.tagline %}<span class="pe-meta">{{ p.tagline }}</span>{% endif %}
+				{% if p.price_from %}
+				<span class="pe-price">From LKR {{ "{:,.0f}".format(p.price_from) }}</span>
+				{% endif %}
+				<span class="pe-meta">{{ p.available_units or 0 }} of {{ p.total_units or 0 }} units available</span>
+				<span class="pe-btn">View Project</span>
+			</div>
+		</a>
+		{% else %}
+		<p class="pe-meta">No published projects yet.</p>
+		{% endfor %}
+	</main>
+
+	<footer class="pe-footer">&copy; Prime Estate</footer>
+</body>
+</html>

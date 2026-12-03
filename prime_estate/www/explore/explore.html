@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ title }}</title>
+	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+	<link rel="stylesheet" href="/assets/prime_estate/css/explorer.css">
+</head>
+<body class="pe-page" style="margin:0; overflow:hidden;">
+	<div id="pe-explorer" data-slug="{{ slug }}" data-project-name="{{ project_name }}">
+		<canvas id="pe-explorer-canvas"></canvas>
+		<canvas id="pe-explorer-fallback" style="display:none;"></canvas>
+
+		<div class="pe-explorer-topbar">
+			<a href="/projects/{{ slug }}" class="pe-explorer-back">&larr; {{ project_name }}</a>
+			<div class="pe-explorer-lighting">
+				<button type="button" data-lighting="day" class="active">Day</button>
+				<button type="button" data-lighting="dusk">Dusk</button>
+				<button type="button" data-lighting="night">Night</button>
+			</div>
+			<button type="button" id="pe-explorer-walk" class="pe-explorer-walk-btn">Walk mode</button>
+		</div>
+
+		<div id="pe-explorer-breadcrumb" class="pe-explorer-breadcrumb"></div>
+
+		<div id="pe-explorer-unit-panel" class="pe-explorer-unit-panel" hidden>
+			<button type="button" id="pe-explorer-unit-close" class="pe-explorer-unit-close">&times;</button>
+			<div id="pe-explorer-unit-body"></div>
+		</div>
+
+		<div id="pe-explorer-loading" class="pe-explorer-loading">Loading {{ project_name }}&hellip;</div>
+		<noscript>This page needs JavaScript to run the 3D explorer.</noscript>
+	</div>
+
+	{{ include_script("explorer.bundle.js") }}
+</body>
+</html>

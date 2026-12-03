@@ -1,0 +1,447 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:slug",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_identity",
+  "project_name",
+  "slug",
+  "company",
+  "erp_project",
+  "project_type",
+  "status",
+  "brand",
+  "launch_date",
+  "expected_completion",
+  "tagline",
+  "cb_identity",
+  "published",
+  "hero_image",
+  "og_image",
+  "meta_title",
+  "meta_description",
+  "sb_description",
+  "short_description",
+  "description_en",
+  "description_si",
+  "description_ta",
+  "sb_location",
+  "address",
+  "district",
+  "city",
+  "map_location",
+  "why_location",
+  "nearby_places",
+  "sb_facts",
+  "land_extent_perches",
+  "total_buildings",
+  "cb_facts",
+  "total_units",
+  "available_units",
+  "approvals",
+  "boi_uda_status",
+  "developer",
+  "architect",
+  "contractor",
+  "sb_commercials",
+  "price_from",
+  "price_to",
+  "cb_commercials",
+  "payment_plans_offered",
+  "bank_partners",
+  "foreign_buyer_eligible",
+  "foreign_buyer_notes",
+  "sb_amenities",
+  "amenities",
+  "selling_points",
+  "sb_documents",
+  "brochure",
+  "price_sheet",
+  "floor_plan_book",
+  "spec_sheet",
+  "faqs",
+  "video_links",
+  "sb_explorer",
+  "explorer_enabled",
+  "masterplan_geojson"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_identity",
+   "fieldtype": "Section Break",
+   "label": "Identity"
+  },
+  {
+   "fieldname": "project_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Project Name",
+   "reqd": 1
+  },
+  {
+   "description": "Lowercase, hyphenated, unique. Used as the document name and in /projects/<slug> and /explore/<slug>.",
+   "fieldname": "slug",
+   "fieldtype": "Data",
+   "label": "Slug",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "description": "Auto-created on insert so later phases (construction, budgets) can hang tasks/costs off a standard ERPNext Project.",
+   "fieldname": "erp_project",
+   "fieldtype": "Link",
+   "label": "ERPNext Project",
+   "options": "Project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Project Type",
+   "options": "Apartment\nLand\nHousing\nVilla\nMixed\nCommercial",
+   "reqd": 1
+  },
+  {
+   "default": "Upcoming",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Upcoming\nPre-launch\nLaunched\nUnder Construction\nCompleted\nSold Out"
+  },
+  {
+   "description": "Free-text placeholder until the Creative Hub's Brand doctype exists (Phase 3b).",
+   "fieldname": "brand",
+   "fieldtype": "Data",
+   "label": "Brand"
+  },
+  {
+   "fieldname": "launch_date",
+   "fieldtype": "Date",
+   "label": "Launch Date"
+  },
+  {
+   "fieldname": "expected_completion",
+   "fieldtype": "Date",
+   "label": "Expected Completion"
+  },
+  {
+   "fieldname": "tagline",
+   "fieldtype": "Data",
+   "label": "Tagline"
+  },
+  {
+   "fieldname": "cb_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "published",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Published"
+  },
+  {
+   "fieldname": "hero_image",
+   "fieldtype": "Attach Image",
+   "label": "Hero Image"
+  },
+  {
+   "fieldname": "og_image",
+   "fieldtype": "Attach Image",
+   "label": "OG Image"
+  },
+  {
+   "fieldname": "meta_title",
+   "fieldtype": "Data",
+   "label": "Meta Title"
+  },
+  {
+   "fieldname": "meta_description",
+   "fieldtype": "Small Text",
+   "label": "Meta Description"
+  },
+  {
+   "fieldname": "sb_description",
+   "fieldtype": "Section Break",
+   "label": "Description"
+  },
+  {
+   "fieldname": "short_description",
+   "fieldtype": "Small Text",
+   "label": "Short Description"
+  },
+  {
+   "fieldname": "description_en",
+   "fieldtype": "Text Editor",
+   "label": "Description (English)"
+  },
+  {
+   "fieldname": "description_si",
+   "fieldtype": "Text Editor",
+   "label": "Description (Sinhala)"
+  },
+  {
+   "fieldname": "description_ta",
+   "fieldtype": "Text Editor",
+   "label": "Description (Tamil)"
+  },
+  {
+   "fieldname": "sb_location",
+   "fieldtype": "Section Break",
+   "label": "Location"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "description": "Placeholder Select until the Sri Lanka module's District master lands (Phase 1); will migrate to a Link via patch.",
+   "fieldname": "district",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "District",
+   "options": "\nAmpara\nAnuradhapura\nBadulla\nBatticaloa\nColombo\nGalle\nGampaha\nHambantota\nJaffna\nKalutara\nKandy\nKegalle\nKilinochchi\nKurunegala\nMannar\nMatale\nMatara\nMonaragala\nMullaitivu\nNuwara Eliya\nPolonnaruwa\nPuttalam\nRatnapura\nTrincomalee\nVavuniya"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "City"
+  },
+  {
+   "fieldname": "map_location",
+   "fieldtype": "Geolocation",
+   "label": "Map Location / Boundary"
+  },
+  {
+   "fieldname": "why_location",
+   "fieldtype": "Text",
+   "label": "Why This Location"
+  },
+  {
+   "fieldname": "nearby_places",
+   "fieldtype": "Table",
+   "label": "Nearby Places",
+   "options": "Project Nearby Place"
+  },
+  {
+   "fieldname": "sb_facts",
+   "fieldtype": "Section Break",
+   "label": "Facts"
+  },
+  {
+   "fieldname": "land_extent_perches",
+   "fieldtype": "Float",
+   "label": "Land Extent (perches)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "total_buildings",
+   "fieldtype": "Int",
+   "label": "Total Buildings"
+  },
+  {
+   "fieldname": "cb_facts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Computed: count of active Property Units linked to this project.",
+   "fieldname": "total_units",
+   "fieldtype": "Int",
+   "label": "Total Units",
+   "read_only": 1
+  },
+  {
+   "description": "Computed: count of active Property Units with status = Available.",
+   "fieldname": "available_units",
+   "fieldtype": "Int",
+   "label": "Available Units",
+   "read_only": 1
+  },
+  {
+   "description": "Free-text placeholder until the Statutory Approval doctype lands (Phase 6, Land & Legal).",
+   "fieldname": "approvals",
+   "fieldtype": "Small Text",
+   "label": "Approvals"
+  },
+  {
+   "fieldname": "boi_uda_status",
+   "fieldtype": "Data",
+   "label": "BOI / UDA Status"
+  },
+  {
+   "fieldname": "developer",
+   "fieldtype": "Data",
+   "label": "Developer"
+  },
+  {
+   "fieldname": "architect",
+   "fieldtype": "Data",
+   "label": "Architect"
+  },
+  {
+   "fieldname": "contractor",
+   "fieldtype": "Data",
+   "label": "Contractor"
+  },
+  {
+   "fieldname": "sb_commercials",
+   "fieldtype": "Section Break",
+   "label": "Commercials"
+  },
+  {
+   "description": "Computed: MIN(list_price) over active, available units across all of this project's products. Never typed by hand.",
+   "fieldname": "price_from",
+   "fieldtype": "Currency",
+   "label": "Price From",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "Computed: MAX(list_price) over active, available units across all of this project's products.",
+   "fieldname": "price_to",
+   "fieldtype": "Currency",
+   "label": "Price To",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_commercials",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payment_plans_offered",
+   "fieldtype": "Small Text",
+   "label": "Payment Plans Offered"
+  },
+  {
+   "fieldname": "bank_partners",
+   "fieldtype": "Small Text",
+   "label": "Bank Partners"
+  },
+  {
+   "default": "1",
+   "fieldname": "foreign_buyer_eligible",
+   "fieldtype": "Check",
+   "label": "Foreign Buyer Eligible"
+  },
+  {
+   "fieldname": "foreign_buyer_notes",
+   "fieldtype": "Small Text",
+   "label": "Foreign Buyer Notes"
+  },
+  {
+   "fieldname": "sb_amenities",
+   "fieldtype": "Section Break",
+   "label": "Amenities & Selling Points"
+  },
+  {
+   "fieldname": "amenities",
+   "fieldtype": "Table",
+   "label": "Amenities",
+   "options": "Development Project Amenity"
+  },
+  {
+   "fieldname": "selling_points",
+   "fieldtype": "Table",
+   "label": "Selling Points",
+   "options": "Project Selling Point"
+  },
+  {
+   "fieldname": "sb_documents",
+   "fieldtype": "Section Break",
+   "label": "Documents & Media"
+  },
+  {
+   "fieldname": "brochure",
+   "fieldtype": "Attach",
+   "label": "Brochure"
+  },
+  {
+   "fieldname": "price_sheet",
+   "fieldtype": "Attach",
+   "label": "Price Sheet"
+  },
+  {
+   "fieldname": "floor_plan_book",
+   "fieldtype": "Attach",
+   "label": "Floor Plan Book"
+  },
+  {
+   "fieldname": "spec_sheet",
+   "fieldtype": "Attach",
+   "label": "Specification Sheet"
+  },
+  {
+   "fieldname": "faqs",
+   "fieldtype": "Table",
+   "label": "FAQs",
+   "options": "Project FAQ"
+  },
+  {
+   "fieldname": "video_links",
+   "fieldtype": "Table",
+   "label": "Video Links",
+   "options": "Project Video Link"
+  },
+  {
+   "fieldname": "sb_explorer",
+   "fieldtype": "Section Break",
+   "label": "Explorer"
+  },
+  {
+   "default": "1",
+   "fieldname": "explorer_enabled",
+   "fieldtype": "Check",
+   "label": "Explorer Enabled"
+  },
+  {
+   "description": "Optional GeoJSON FeatureCollection of plot/building footprints for the masterplan map. Generated/placeholder until real survey data is supplied.",
+   "fieldname": "masterplan_geojson",
+   "fieldtype": "Long Text",
+   "label": "Masterplan GeoJSON"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Catalogue",
+ "name": "Development Project",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

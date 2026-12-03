@@ -1,0 +1,318 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:product_code",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_basics",
+  "project",
+  "product_code",
+  "product_name",
+  "category",
+  "active",
+  "cb_basics",
+  "bedrooms",
+  "bathrooms",
+  "balconies",
+  "has_maids_room",
+  "parking_slots",
+  "sb_size",
+  "area_carpet_min",
+  "area_carpet_max",
+  "area_internal_min",
+  "area_internal_max",
+  "cb_size",
+  "area_super_min",
+  "area_super_max",
+  "plot_extent_perches_min",
+  "plot_extent_perches_max",
+  "sb_stock",
+  "total_units",
+  "available_units",
+  "cb_stock",
+  "price_from",
+  "price_to",
+  "sb_design",
+  "floor_plan_image",
+  "floor_plan_svg",
+  "glb_model",
+  "tour_360_url",
+  "specifications",
+  "sb_selling",
+  "marketing_description_en",
+  "marketing_description_si",
+  "marketing_description_ta",
+  "ideal_buyer",
+  "highlights",
+  "payment_plan_examples"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_basics",
+   "fieldtype": "Section Break",
+   "label": "Basics"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "product_code",
+   "fieldtype": "Data",
+   "label": "Product Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Product Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Category",
+   "options": "Apartment\nPlot\nHouse\nCommercial",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Active"
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bedrooms",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Bedrooms"
+  },
+  {
+   "fieldname": "bathrooms",
+   "fieldtype": "Int",
+   "label": "Bathrooms"
+  },
+  {
+   "fieldname": "balconies",
+   "fieldtype": "Int",
+   "label": "Balconies"
+  },
+  {
+   "default": "0",
+   "fieldname": "has_maids_room",
+   "fieldtype": "Check",
+   "label": "Maid's Room"
+  },
+  {
+   "fieldname": "parking_slots",
+   "fieldtype": "Int",
+   "label": "Parking Slots"
+  },
+  {
+   "fieldname": "sb_size",
+   "fieldtype": "Section Break",
+   "label": "Size"
+  },
+  {
+   "fieldname": "area_carpet_min",
+   "fieldtype": "Float",
+   "label": "Carpet Area Min (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "area_carpet_max",
+   "fieldtype": "Float",
+   "label": "Carpet Area Max (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "area_internal_min",
+   "fieldtype": "Float",
+   "label": "Internal Area Min (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "area_internal_max",
+   "fieldtype": "Float",
+   "label": "Internal Area Max (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "cb_size",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "area_super_min",
+   "fieldtype": "Float",
+   "label": "Super Built-up Area Min (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "area_super_max",
+   "fieldtype": "Float",
+   "label": "Super Built-up Area Max (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "plot_extent_perches_min",
+   "fieldtype": "Float",
+   "label": "Plot Extent Min (perches)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "plot_extent_perches_max",
+   "fieldtype": "Float",
+   "label": "Plot Extent Max (perches)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "sb_stock",
+   "fieldtype": "Section Break",
+   "label": "Live Stock"
+  },
+  {
+   "description": "Computed: count of active Property Units of this product.",
+   "fieldname": "total_units",
+   "fieldtype": "Int",
+   "label": "Total Units",
+   "read_only": 1
+  },
+  {
+   "description": "Computed: count of active Property Units of this product with status = Available.",
+   "fieldname": "available_units",
+   "fieldtype": "Int",
+   "label": "Available Units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_stock",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Computed: MIN(list_price) over active, available units of this product. Never typed by hand.",
+   "fieldname": "price_from",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price From",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "Computed: MAX(list_price) over active, available units of this product.",
+   "fieldname": "price_to",
+   "fieldtype": "Currency",
+   "label": "Price To",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_design",
+   "fieldtype": "Section Break",
+   "label": "Design"
+  },
+  {
+   "fieldname": "floor_plan_image",
+   "fieldtype": "Attach Image",
+   "label": "Floor Plan Image"
+  },
+  {
+   "fieldname": "floor_plan_svg",
+   "fieldtype": "Attach",
+   "label": "Floor Plan SVG"
+  },
+  {
+   "description": "Placeholder for a real architect-supplied GLB model (Phase 3). Empty until then.",
+   "fieldname": "glb_model",
+   "fieldtype": "Attach",
+   "label": "3D Model (GLB)"
+  },
+  {
+   "fieldname": "tour_360_url",
+   "fieldtype": "Data",
+   "label": "360° Tour URL"
+  },
+  {
+   "fieldname": "specifications",
+   "fieldtype": "Text Editor",
+   "label": "Specifications"
+  },
+  {
+   "fieldname": "sb_selling",
+   "fieldtype": "Section Break",
+   "label": "Selling"
+  },
+  {
+   "fieldname": "marketing_description_en",
+   "fieldtype": "Text Editor",
+   "label": "Marketing Description (English)"
+  },
+  {
+   "fieldname": "marketing_description_si",
+   "fieldtype": "Text Editor",
+   "label": "Marketing Description (Sinhala)"
+  },
+  {
+   "fieldname": "marketing_description_ta",
+   "fieldtype": "Text Editor",
+   "label": "Marketing Description (Tamil)"
+  },
+  {
+   "fieldname": "ideal_buyer",
+   "fieldtype": "Small Text",
+   "label": "Ideal Buyer"
+  },
+  {
+   "fieldname": "highlights",
+   "fieldtype": "Table",
+   "label": "Highlights",
+   "options": "Project Selling Point"
+  },
+  {
+   "fieldname": "payment_plan_examples",
+   "fieldtype": "Small Text",
+   "label": "Payment Plan Examples"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Catalogue",
+ "name": "Project Product",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

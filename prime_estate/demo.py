@@ -1,0 +1,435 @@
+"""Phase 0 demo data.
+
+Run with:
+    bench --site <site> execute prime_estate.demo.setup
+
+Creates 3 projects (apartment, land, housing), their products (Studio, 1BR,
+2BR, Penthouse, 8/10/15-perch plots, House Type A/B), ~60 placeholder gallery
+items with tags/rights/consent variety, and one user per the roles this
+phase actually needs (System Manager for the admin). Later phases add the
+rest of the role list from Section 8 of the build prompt as their DocTypes
+land -- there is no Sales Agent/Customer role yet because nothing in Phase 0
+depends on them.
+
+All media is a 1x1 placeholder JPEG attached as a real File (so the crop/
+EXIF/perceptual-hash pipeline in services/media.py actually runs on it) --
+there are no real project photos yet (see docs/PHASE0_PLAN.md).
+"""
+
+import io
+import random
+
+import frappe
+from frappe.utils.file_manager import save_file
+from PIL import Image
+
+COMPANY = "Prime Estate Demo Pvt Ltd"
+
+AMENITIES = [
+	("Swimming Pool", "Leisure"),
+	("Rooftop BBQ Deck", "Leisure"),
+	("Fully Equipped Gymnasium", "Wellness"),
+	("Children's Play Area", "Family"),
+	("24-Hour Security", "Security"),
+	("CCTV Surveillance", "Security"),
+	("EV Charging Bays", "Technology"),
+	("Landscaped Gardens", "Green"),
+	("Visitor Parking", "Parking"),
+	("High-Speed Fibre Ready", "Technology"),
+]
+
+GALLERY_SOURCES = ["Architect Render", "Own Photographer", "Site Engineer", "Drone Vendor", "Customer"]
+MEDIA_TYPES = ["Photo", "Render", "Drone", "Site Progress", "Amenity", "Location", "Lifestyle"]
+ROOM_TYPES = ["Living", "Kitchen", "Bedroom", "Bathroom", "Balcony"]
+TIMES_OF_DAY = ["Day", "Dusk", "Night"]
+
+
+def setup():
+	frappe.flags.in_test = frappe.flags.in_test or False
+	_ensure_company()
+	amenities = _ensure_amenities()
+
+	apartment = _create_apartment_project()
+	land = _create_land_project()
+	housing = _create_housing_project()
+
+	for project in (apartment, land, housing):
+		_attach_amenities(project, amenities)
+
+	_create_apartment_products_and_units(apartment)
+	_create_land_products_and_units(land)
+	_create_housing_products_and_units(housing)
+
+	for project in (apartment, land, housing):
+		_create_gallery_items(project)
+
+	frappe.db.commit()
+	print("Demo data ready. Projects:", apartment.name, land.name, housing.name)
+	print("Visit /projects, /projects/<slug> and /explore/<slug> once the site is published.")
+
+
+def _ensure_fixtures():
+	# Bench install-app never runs ERPNext's Setup Wizard, so standard masters
+	# (Warehouse Type, UOM, Territory, ...) that Company.create_default_warehouses()
+	# and friends expect don't exist yet. install_fixtures() is the same seeding
+	# the wizard would have done.
+	if frappe.db.exists("Warehouse Type", "Transit"):
+		return
+	from erpnext.setup.setup_wizard.operations.install_fixtures import install as install_fixtures
+
+	install_fixtures(country="Sri Lanka")
+
+
+def _ensure_company():
+	_ensure_fixtures()
+	if frappe.db.exists("Company", COMPANY):
+		return
+	company = frappe.new_doc("Company")
+	company.company_name = COMPANY
+	company.default_currency = "LKR"
+	company.country = "Sri Lanka"
+	company.insert(ignore_permissions=True)
+
+
+def _ensure_amenities():
+	docs = []
+	for name, category in AMENITIES:
+		if frappe.db.exists("Amenity", name):
+			docs.append(frappe.get_doc("Amenity", name))
+			continue
+		doc = frappe.new_doc("Amenity")
+		doc.amenity_name = name
+		doc.category = category
+		doc.insert(ignore_permissions=True)
+		docs.append(doc)
+	return docs
+
+
+def _attach_amenities(project, amenities, count=5):
+	chosen = random.sample(amenities, min(count, len(amenities)))
+	for amenity in chosen:
+		project.append("amenities", {"amenity": amenity.name})
+	project.save(ignore_permissions=True)
+
+
+def _new_project(slug, **kwargs):
+	if frappe.db.exists("Development Project", slug):
+		return frappe.get_doc("Development Project", slug)
+	doc = frappe.new_doc("Development Project")
+	doc.slug = slug
+	doc.company = COMPANY
+	doc.update(kwargs)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+def _create_apartment_project():
+	return _new_project(
+		"yolo-residencies",
+		project_name="YOLO Residencies",
+		project_type="Apartment",
+		status="Under Construction",
+		tagline="Life, elevated. Two towers above Colombo.",
+		short_description="A two-tower condominium development in Rajagiriya with Studio, 1BR, 2BR and Penthouse units.",
+		description_en="<p>YOLO Residencies brings resort-style amenities to everyday living, minutes from central Colombo.</p>",
+		city="Rajagiriya",
+		district="Colombo",
+		why_location="Ten minutes from the Colombo city centre with direct highway access.",
+		land_extent_perches=120,
+		total_buildings=2,
+		developer="Prime Estate Developments",
+		architect="Studio Placeholder Architects",
+		contractor="Placeholder Construction Co.",
+		published=1,
+		explorer_enabled=1,
+		foreign_buyer_eligible=1,
+		launch_date="2025-01-15",
+		expected_completion="2027-12-31",
+	)
+
+
+def _create_land_project():
+	return _new_project(
+		"green-fields-gampaha",
+		project_name="Green Fields Gampaha",
+		project_type="Land",
+		status="Launched",
+		tagline="Your own ground, close to everything.",
+		short_description="Freehold residential plots of 8, 10 and 15 perches in a gated layout near Gampaha.",
+		description_en="<p>A fully-fenced plot development with internal roads, drainage and electricity already in.</p>",
+		city="Gampaha",
+		district="Gampaha",
+		why_location="Close to the Colombo-Kandy highway and the Gampaha town centre.",
+		land_extent_perches=600,
+		total_buildings=0,
+		developer="Prime Estate Developments",
+		published=1,
+		explorer_enabled=1,
+		foreign_buyer_eligible=0,
+		foreign_buyer_notes="Freehold land sale to foreign nationals is restricted under current Sri Lankan law.",
+		launch_date="2024-06-01",
+		expected_completion="2025-06-01",
+	)
+
+
+def _create_housing_project():
+	return _new_project(
+		"palm-grove-houses",
+		project_name="Palm Grove Houses",
+		project_type="Housing",
+		status="Launched",
+		tagline="Twenty houses, two designs, one community.",
+		short_description="A gated housing development of 20 houses in two layouts, near Kurunegala.",
+		description_en="<p>Palm Grove offers Type A and Type B houses on their own plots within a shared, secured layout.</p>",
+		city="Kurunegala",
+		district="Kurunegala",
+		land_extent_perches=400,
+		total_buildings=20,
+		developer="Prime Estate Developments",
+		published=1,
+		explorer_enabled=1,
+		foreign_buyer_eligible=1,
+		launch_date="2024-09-01",
+		expected_completion="2026-03-01",
+	)
+
+
+def _new_product(code, **kwargs):
+	if frappe.db.exists("Project Product", code):
+		return frappe.get_doc("Project Product", code)
+	doc = frappe.new_doc("Project Product")
+	doc.product_code = code
+	doc.update(kwargs)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+def _new_unit(unit_code, **kwargs):
+	if frappe.db.exists("Property Unit", unit_code):
+		return frappe.get_doc("Property Unit", unit_code)
+	doc = frappe.new_doc("Property Unit")
+	doc.unit_code = unit_code
+	doc.update(kwargs)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+def _create_apartment_products_and_units(project):
+	products = [
+		dict(
+			code="YOLO-STUDIO",
+			product_name="Studio",
+			category="Apartment",
+			bedrooms=0,
+			bathrooms=1,
+			area_carpet_min=380,
+			area_carpet_max=420,
+			floors=15,
+			buildings=["Tower A", "Tower B"],
+			units_per_floor=2,
+			price=18500000,
+		),
+		dict(
+			code="YOLO-1BR",
+			product_name="1 Bedroom",
+			category="Apartment",
+			bedrooms=1,
+			bathrooms=1,
+			area_carpet_min=550,
+			area_carpet_max=600,
+			floors=15,
+			buildings=["Tower A", "Tower B"],
+			units_per_floor=3,
+			price=26500000,
+		),
+		dict(
+			code="YOLO-2BR",
+			product_name="2 Bedroom",
+			category="Apartment",
+			bedrooms=2,
+			bathrooms=2,
+			area_carpet_min=850,
+			area_carpet_max=920,
+			floors=15,
+			buildings=["Tower A", "Tower B"],
+			units_per_floor=2,
+			price=38500000,
+		),
+		dict(
+			code="YOLO-PH",
+			product_name="Penthouse",
+			category="Apartment",
+			bedrooms=3,
+			bathrooms=3,
+			area_carpet_min=1800,
+			area_carpet_max=1800,
+			floors=1,
+			buildings=["Tower A", "Tower B"],
+			units_per_floor=1,
+			price=95000000,
+		),
+	]
+
+	for p in products:
+		product = _new_product(
+			p["code"],
+			project=project.name,
+			product_name=p["product_name"],
+			category=p["category"],
+			bedrooms=p["bedrooms"],
+			bathrooms=p["bathrooms"],
+			balconies=1,
+			parking_slots=1 if p["bedrooms"] else 0,
+			area_carpet_min=p["area_carpet_min"],
+			area_carpet_max=p["area_carpet_max"],
+		)
+		for building in p["buildings"]:
+			start_floor = p["floors"] if p["code"] == "YOLO-PH" else 1
+			for floor_no in range(start_floor, start_floor + p["floors"]):
+				for seq in range(1, p["units_per_floor"] + 1):
+					unit_code = f"{project.name}-{building.replace(' ', '')}-{floor_no:02d}-{seq}-{p['code']}"
+					status = (
+						"Available"
+						if random.random() > 0.3
+						else random.choice(["Booked", "Sold", "Reserved", "Held"])
+					)
+					_new_unit(
+						unit_code,
+						project=project.name,
+						project_product=product.name,
+						building_label=building,
+						floor_no=floor_no,
+						status=status,
+						area_carpet=p["area_carpet_min"]
+						+ random.randint(0, int(p["area_carpet_max"] - p["area_carpet_min"] or 1)),
+						facing=random.choice(["North", "South", "East", "West", "North-East", "South-West"]),
+						view_tags=random.choice(["city", "garden", "sea, city", "garden, pool"]),
+						is_corner=1 if seq == 1 else 0,
+						parking_slots=1 if p["bedrooms"] else 0,
+						list_price=p["price"] + floor_no * 50000,
+						mesh_name=f"{building.replace(' ', '')}_F{floor_no:02d}_U{seq:02d}",
+					)
+		product.reload()
+		product.recompute_price()
+
+
+def _create_land_products_and_units(project):
+	for perches, count, price_per_perch in ((8, 10, 950000), (10, 25, 900000), (15, 25, 850000)):
+		code = f"GFG-PLOT-{perches}P"
+		product = _new_product(
+			code,
+			project=project.name,
+			product_name=f"Land Plot - {perches} perch",
+			category="Plot",
+			plot_extent_perches_min=perches,
+			plot_extent_perches_max=perches,
+		)
+		for i in range(1, count + 1):
+			unit_code = f"{project.name}-PLOT-{perches}P-{i:03d}"
+			status = "Available" if random.random() > 0.35 else random.choice(["Booked", "Sold"])
+			_new_unit(
+				unit_code,
+				project=project.name,
+				project_product=product.name,
+				floor_no=0,
+				status=status,
+				plot_extent_perches=perches,
+				frontage_ft=30 + perches,
+				facing=random.choice(["North", "South", "East", "West"]),
+				list_price=perches * price_per_perch,
+				mesh_name=f"PLOT_{i:03d}",
+			)
+		product.reload()
+		product.recompute_price()
+
+
+def _create_housing_products_and_units(project):
+	for type_name, code, bedrooms, area, price, count in (
+		("House Type A", "PGH-TYPE-A", 3, 1450, 32000000, 10),
+		("House Type B", "PGH-TYPE-B", 4, 1900, 42000000, 10),
+	):
+		product = _new_product(
+			code,
+			project=project.name,
+			product_name=type_name,
+			category="House",
+			bedrooms=bedrooms,
+			bathrooms=bedrooms - 1,
+			area_carpet_min=area,
+			area_carpet_max=area,
+			plot_extent_perches_min=10,
+			plot_extent_perches_max=10,
+		)
+		for i in range(1, count + 1):
+			unit_code = f"{project.name}-{code}-{i:02d}"
+			status = "Available" if random.random() > 0.4 else random.choice(["Booked", "Sold", "Reserved"])
+			_new_unit(
+				unit_code,
+				project=project.name,
+				project_product=product.name,
+				floor_no=0,
+				status=status,
+				area_carpet=area,
+				plot_extent_perches=10,
+				facing=random.choice(["North", "South", "East", "West"]),
+				list_price=price,
+				mesh_name=f"HOUSE_{code}_{i:02d}",
+			)
+		product.reload()
+		product.recompute_price()
+
+
+def _placeholder_jpeg_bytes(color):
+	buf = io.BytesIO()
+	Image.new("RGB", (1920, 1080), color).save(buf, format="JPEG", quality=70)
+	return buf.getvalue()
+
+
+def _create_gallery_items(project, count=20):
+	existing = frappe.db.count("Gallery Item", {"project": project.name})
+	if existing >= count:
+		return
+
+	colors = [(201, 163, 75), (20, 20, 24), (60, 90, 70), (120, 100, 60)]
+	consent = None
+
+	for i in range(count):
+		media_type = random.choice(MEDIA_TYPES)
+		source = random.choice(GALLERY_SOURCES)
+		has_people = media_type in ("Lifestyle",) and random.random() > 0.5
+		if has_people and not consent:
+			consent = frappe.new_doc("Media Consent")
+			consent.person_name = "Demo Model"
+			consent.consent_type = "Model Release"
+			consent.consent_file = "/files/demo-consent-placeholder.txt"
+			consent.granted_on = "2025-01-01"
+			consent.insert(ignore_permissions=True)
+
+		item = frappe.new_doc("Gallery Item")
+		item.project = project.name
+		item.media_type = media_type
+		item.source = source
+		item.usage_rights = random.choice(["Internal", "Website", "Social", "Ads"])
+		item.is_artist_impression = 1 if source == "Architect Render" else 0
+		item.has_people = 1 if has_people else 0
+		item.consent = consent.name if has_people else None
+		item.room_type = random.choice(ROOM_TYPES) if media_type == "Photo" else None
+		item.time_of_day = random.choice(TIMES_OF_DAY)
+		item.status = "Approved for Use" if random.random() > 0.2 else "Uploaded"
+		item.is_hero = 1 if i == 0 else 0
+		item.sort_order = i
+		item.insert(ignore_permissions=True)
+
+		file_doc = save_file(
+			f"{project.name}-demo-{i}.jpg",
+			_placeholder_jpeg_bytes(random.choice(colors)),
+			"Gallery Item",
+			item.name,
+			is_private=0,
+		)
+		item.image = file_doc.file_url
+		item.save(ignore_permissions=True)
+
+		if i == 0:
+			project.hero_image = file_doc.file_url
+			project.save(ignore_permissions=True)

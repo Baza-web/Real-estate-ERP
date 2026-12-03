@@ -1,0 +1,236 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:unit_code",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_basics",
+  "project",
+  "project_product",
+  "unit_code",
+  "status",
+  "active",
+  "cb_basics",
+  "building_label",
+  "floor_no",
+  "sb_size",
+  "area_carpet",
+  "area_internal",
+  "area_super",
+  "plot_extent_perches",
+  "cb_size",
+  "frontage_ft",
+  "facing",
+  "view_tags",
+  "is_corner",
+  "parking_slots",
+  "sb_commercial",
+  "list_price",
+  "sb_explorer",
+  "geojson",
+  "svg_element_id",
+  "mesh_name",
+  "sb_internal",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_basics",
+   "fieldtype": "Section Break",
+   "label": "Basics"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "project_product",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Product",
+   "options": "Project Product",
+   "reqd": 1
+  },
+  {
+   "fieldname": "unit_code",
+   "fieldtype": "Data",
+   "label": "Unit Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Available",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Available\nHeld\nReserved\nBooked\nSold\nBlocked",
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "label": "Active"
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Phase 0 placeholder (plain text). Phase 1 introduces real Building/Floor DocTypes and migrates this via a patch.",
+   "fieldname": "building_label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Building"
+  },
+  {
+   "fieldname": "floor_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Floor No"
+  },
+  {
+   "fieldname": "sb_size",
+   "fieldtype": "Section Break",
+   "label": "Size & Features"
+  },
+  {
+   "fieldname": "area_carpet",
+   "fieldtype": "Float",
+   "label": "Carpet Area (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "area_internal",
+   "fieldtype": "Float",
+   "label": "Internal Area (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "area_super",
+   "fieldtype": "Float",
+   "label": "Super Built-up Area (sq ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "plot_extent_perches",
+   "fieldtype": "Float",
+   "label": "Plot Extent (perches)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "cb_size",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "frontage_ft",
+   "fieldtype": "Float",
+   "label": "Frontage (ft)",
+   "precision": "1"
+  },
+  {
+   "fieldname": "facing",
+   "fieldtype": "Select",
+   "label": "Facing",
+   "options": "\nNorth\nSouth\nEast\nWest\nNorth-East\nNorth-West\nSouth-East\nSouth-West"
+  },
+  {
+   "description": "Comma-separated, e.g. \"sea, park\".",
+   "fieldname": "view_tags",
+   "fieldtype": "Small Text",
+   "label": "View Tags"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_corner",
+   "fieldtype": "Check",
+   "label": "Corner Unit"
+  },
+  {
+   "fieldname": "parking_slots",
+   "fieldtype": "Int",
+   "label": "Parking Slots"
+  },
+  {
+   "fieldname": "sb_commercial",
+   "fieldtype": "Section Break",
+   "label": "Commercial"
+  },
+  {
+   "description": "Phase 0 placeholder: set directly. The Phase 2 pricing engine (Unit Price List, floor-rise/view premiums, discounts) will compute this instead.",
+   "fieldname": "list_price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "List Price",
+   "options": "LKR"
+  },
+  {
+   "fieldname": "sb_explorer",
+   "fieldtype": "Section Break",
+   "label": "Explorer / Mapping"
+  },
+  {
+   "description": "Optional GeoJSON polygon for plot-type units on the masterplan map.",
+   "fieldname": "geojson",
+   "fieldtype": "Long Text",
+   "label": "GeoJSON"
+  },
+  {
+   "fieldname": "svg_element_id",
+   "fieldtype": "Data",
+   "label": "SVG Element ID"
+  },
+  {
+   "fieldname": "mesh_name",
+   "fieldtype": "Data",
+   "label": "3D Mesh Name"
+  },
+  {
+   "fieldname": "sb_internal",
+   "fieldtype": "Section Break",
+   "label": "Internal"
+  },
+  {
+   "description": "Internal only. Never exposed through any public/guest API.",
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Internal Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Catalogue",
+ "name": "Property Unit",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ project.project_name }} | Prime Estate</title>
+	<meta name="description" content="{{ project.short_description or project.tagline or '' }}">
+	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+</head>
+<body class="pe-page">
+	<nav class="pe-nav">
+		<a href="/projects">Prime Estate</a>
+		<a href="/projects">All Projects</a>
+	</nav>
+
+	<header class="pe-hero" {% if project.hero_image %}style="background:linear-gradient(0deg, rgba(11,11,12,0.92), rgba(11,11,12,0.6)), url('{{ project.hero_image }}') center/cover;"{% endif %}>
+		<span class="pe-tag">{{ project.project_type }} &middot; {{ project.status }}</span>
+		<h1>{{ project.project_name }}</h1>
+		<p>{{ project.tagline or project.short_description or "" }}</p>
+		{% if project.price_from %}
+		<p class="pe-price">From LKR {{ "{:,.0f}".format(project.price_from) }}{% if project.price_to and project.price_to != project.price_from %} &ndash; {{ "{:,.0f}".format(project.price_to) }}{% endif %}</p>
+		{% endif %}
+		<p class="pe-meta">{{ project.available_units or 0 }} of {{ project.total_units or 0 }} units available &middot; {{ project.city or project.district or "" }}</p>
+		{% if project.explorer_enabled %}
+		<p><a class="pe-btn" href="/explore/{{ project.slug }}">Explore in 3D</a></p>
+		{% endif %}
+	</header>
+
+	{% if project.description_en %}
+	<section class="pe-section">
+		<h2>About {{ project.project_name }}</h2>
+		<div>{{ project.description_en }}</div>
+		{% if project.why_location %}<p class="pe-meta">{{ project.why_location }}</p>{% endif %}
+	</section>
+	{% endif %}
+
+	{% if products %}
+	<section class="pe-section">
+		<h2>Products</h2>
+		<div class="pe-grid" style="padding:0;">
+			{% for p in products %}
+			<div class="pe-card">
+				{% if p.floor_plan_image %}<img src="{{ p.floor_plan_image }}" alt="{{ p.product_name }}">{% endif %}
+				<div class="pe-card-body">
+					<span class="pe-tag">{{ p.category }}</span>
+					<h3>{{ p.product_name }}</h3>
+					{% if p.bedrooms %}<span class="pe-meta">{{ p.bedrooms }} bed &middot; {{ p.bathrooms or 0 }} bath</span>{% endif %}
+					{% if p.area_carpet_min %}<span class="pe-meta">{{ p.area_carpet_min }}&ndash;{{ p.area_carpet_max or p.area_carpet_min }} sq ft</span>{% endif %}
+					{% if p.plot_extent_perches_min %}<span class="pe-meta">{{ p.plot_extent_perches_min }}&ndash;{{ p.plot_extent_perches_max or p.plot_extent_perches_min }} perches</span>{% endif %}
+					{% if p.price_from %}<span class="pe-price">From LKR {{ "{:,.0f}".format(p.price_from) }}</span>{% endif %}
+					<span class="pe-meta">{{ p.available_units or 0 }} of {{ p.total_units or 0 }} available</span>
+				</div>
+			</div>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% if project.amenities %}
+	<section class="pe-section">
+		<h2>Amenities</h2>
+		<div class="pe-amenity-grid">
+			{% for a in project.amenities %}
+			<div class="pe-amenity">{{ a.amenity }}{% if a.description %} &mdash; {{ a.description }}{% endif %}</div>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% if gallery %}
+	<section class="pe-section">
+		<h2>Gallery</h2>
+		<div class="pe-grid" style="padding:0;">
+			{% for g in gallery %}
+			<div class="pe-card">
+				{% if g.image %}<img src="{{ g.image }}" alt="">{% endif %}
+				{% if g.is_artist_impression %}<div class="pe-card-body"><span class="pe-disclaimer">Artist's impression</span></div>{% endif %}
+			</div>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% if project.selling_points %}
+	<section class="pe-section">
+		<h2>Why {{ project.project_name }}</h2>
+		<div class="pe-amenity-grid">
+			{% for s in project.selling_points %}
+			<div class="pe-amenity"><strong>{{ s.title }}</strong><br>{{ s.description or "" }}</div>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% if project.faqs %}
+	<section class="pe-section pe-faq">
+		<h2>FAQs</h2>
+		{% for f in project.faqs %}
+		<details>
+			<summary>{{ f.question }}</summary>
+			<p class="pe-meta">{{ f.answer }}</p>
+		</details>
+		{% endfor %}
+	</section>
+	{% endif %}
+
+	<footer class="pe-footer">&copy; Prime Estate &middot; All renders are artist's impressions unless noted otherwise.</footer>
+</body>
+</html>

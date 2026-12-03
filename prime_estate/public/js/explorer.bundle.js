@@ -1,0 +1,401 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
+
+/*
+ * Prime Estate Unit Explorer -- Phase 0.
+ *
+ * Everything drawn here is procedurally generated, stylised geometry (box
+ * towers, flat plots, box-and-furniture room layouts) driven by real
+ * catalogue data (status, price, area) fetched from the public API. There
+ * are no real architect models or floor plans yet -- see docs/PHASE0_PLAN.md.
+ * Phase 3 replaces the geometry wholesale; this file's job is to prove the
+ * interaction model (lighting, click-to-inspect, walk mode, fallback) works.
+ */
+
+const root = document.getElementById("pe-explorer");
+const slug = root.dataset.slug;
+const canvas = document.getElementById("pe-explorer-canvas");
+const fallbackCanvas = document.getElementById("pe-explorer-fallback");
+const loadingEl = document.getElementById("pe-explorer-loading");
+const unitPanel = document.getElementById("pe-explorer-unit-panel");
+const unitBody = document.getElementById("pe-explorer-unit-body");
+const breadcrumbEl = document.getElementById("pe-explorer-breadcrumb");
+
+const STATUS_COLORS = {
+	Available: 0x3ba55d,
+	Held: 0xe6b422,
+	Reserved: 0xe6b422,
+	Booked: 0xd98a2e,
+	Sold: 0x9b2c2c,
+	Blocked: 0x4a4a4a,
+};
+
+const LIGHTING_PRESETS = {
+	day: { sky: 0x9fd2ff, ambient: 0xffffff, ambientIntensity: 0.9, sun: 0xffffff, sunIntensity: 1.1, fog: 0x9fd2ff },
+	dusk: { sky: 0xd98a4a, ambient: 0xffb37a, ambientIntensity: 0.55, sun: 0xffb37a, sunIntensity: 0.8, fog: 0x7a4a3a },
+	night: { sky: 0x05060f, ambient: 0x3a4a6b, ambientIntensity: 0.35, sun: 0x8fa8ff, sunIntensity: 0.35, fog: 0x05060f },
+};
+
+const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+function hasWebGL() {
+	try {
+		const c = document.createElement("canvas");
+		return !!(window.WebGLRenderingContext && (c.getContext("webgl") || c.getContext("experimental-webgl")));
+	} catch {
+		return false;
+	}
+}
+
+async function fetchJSON(method, params) {
+	const qs = new URLSearchParams(params).toString();
+	const res = await fetch(`/api/method/${method}?${qs}`, { headers: { Accept: "application/json" } });
+	if (!res.ok) throw new Error(`${method} failed: ${res.status}`);
+	const body = await res.json();
+	return body.message;
+}
+
+function statusColor(statuses) {
+	if (statuses.every((s) => s === "Available")) return STATUS_COLORS.Available;
+	if (statuses.every((s) => s === "Sold" || s === "Blocked")) return STATUS_COLORS.Sold;
+	return STATUS_COLORS.Booked;
+}
+
+class Explorer {
+	constructor(data) {
+		this.data = data;
+		this.breadcrumb = [data.project.project_name];
+		this.walkMode = false;
+		this.floorGroups = [];
+		this.plotMeshes = [];
+
+		this.scene = new THREE.Scene();
+		this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
+		this.camera.position.set(40, 40, 60);
+
+		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+		this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+		this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
+		this.orbit.target.set(0, 5, 0);
+		this.orbit.enableDamping = true;
+
+		this.pointerLock = new PointerLockControls(this.camera, this.renderer.domElement);
+		this.keys = {};
+		window.addEventListener("keydown", (e) => (this.keys[e.code] = true));
+		window.addEventListener("keyup", (e) => (this.keys[e.code] = false));
+
+		this.ambient = new THREE.AmbientLight(0xffffff, 1);
+		this.sun = new THREE.DirectionalLight(0xffffff, 1);
+		this.sun.position.set(60, 100, 40);
+		this.scene.add(this.ambient, this.sun);
+
+		this.ground = new THREE.Mesh(
+			new THREE.PlaneGeometry(400, 400),
+			new THREE.MeshStandardMaterial({ color: 0x1c1c22 })
+		);
+		this.ground.rotation.x = -Math.PI / 2;
+		this.scene.add(this.ground);
+
+		this.raycaster = new THREE.Raycaster();
+		this.pointer = new THREE.Vector2();
+		this.renderer.domElement.addEventListener("click", (e) => this.onClick(e));
+
+		this.setLighting("day");
+		this.buildTowers();
+		this.buildPlots();
+		// The camera used to sit at a fixed (40, 40, 60) regardless of the
+		// project's actual scale -- fine for a 3-4 floor test building, but a
+		// real 15-floor tower dwarfed it, so the initial view was just a
+		// close-up of one facade. Frame whatever got built instead.
+		this.frameScene();
+
+		window.addEventListener("resize", () => this.onResize());
+		document
+			.querySelectorAll(".pe-explorer-lighting button")
+			.forEach((btn) => btn.addEventListener("click", () => this.setLighting(btn.dataset.lighting, btn)));
+		document.getElementById("pe-explorer-walk").addEventListener("click", () => this.toggleWalk());
+		document.getElementById("pe-explorer-unit-close").addEventListener("click", () => this.hideUnitPanel());
+
+		this.autoTourEnabled = !prefersReducedMotion;
+		this.clock = new THREE.Clock();
+		this.animate();
+	}
+
+	setLighting(mode, btn) {
+		const preset = LIGHTING_PRESETS[mode] || LIGHTING_PRESETS.day;
+		this.scene.background = new THREE.Color(preset.sky);
+		this.scene.fog = new THREE.Fog(preset.fog, 80, 420);
+		this.ambient.color.set(preset.ambient);
+		this.ambient.intensity = preset.ambientIntensity;
+		this.sun.color.set(preset.sun);
+		this.sun.intensity = preset.sunIntensity;
+		document.querySelectorAll(".pe-explorer-lighting button").forEach((b) => b.classList.remove("active"));
+		(btn || document.querySelector(`[data-lighting="${mode}"]`))?.classList.add("active");
+	}
+
+	frameScene() {
+		// expandByObject() reads each mesh's matrixWorld, which is only
+		// propagated from .position on a render tick -- none has happened
+		// yet this early in the constructor, so force it or every mesh
+		// still reads as sitting at the origin.
+		this.scene.updateMatrixWorld(true);
+
+		const box = new THREE.Box3();
+		[...this.floorGroups, ...this.plotMeshes].forEach((mesh) => box.expandByObject(mesh));
+		if (box.isEmpty()) return;
+
+		const size = box.getSize(new THREE.Vector3());
+		const center = box.getCenter(new THREE.Vector3());
+		const maxDim = Math.max(size.x, size.y, size.z);
+		const distance = (maxDim / (2 * Math.tan((this.camera.fov * Math.PI) / 360))) * 1.4;
+
+		this.camera.position.set(center.x + distance * 0.6, center.y + distance * 0.5, center.z + distance * 0.8);
+		this.orbit.target.copy(center);
+		this.orbit.update();
+
+		// The auto-tour orbit (see animate()) used to fly a fixed radius-70
+		// circle around (0, 8, 0) -- fine for the small building this was
+		// prototyped against, but it fought this framing on any real-scale
+		// project by recentering the camera on a point/radius with no
+		// relation to what actually got built. Keep the fitted values so the
+		// tour orbits the scene that is actually on screen.
+		this.autoTourCenter = center;
+		this.autoTourRadius = distance;
+	}
+
+	buildTowers() {
+		const FLOOR_HEIGHT = 3.2;
+		const UNIT_SIZE = 4;
+		const TOWER_GAP = 22;
+		this.data.towers.forEach((tower, towerIndex) => {
+			const towerX = towerIndex * TOWER_GAP - ((this.data.towers.length - 1) * TOWER_GAP) / 2;
+			const group = new THREE.Group();
+			group.userData = { kind: "tower", building_label: tower.building_label };
+
+			tower.floors.forEach((floor) => {
+				const unitCount = Math.max(floor.units.length, 1);
+				const width = unitCount * UNIT_SIZE;
+				const color = statusColor(floor.units.map((u) => u.status));
+				const floorMesh = new THREE.Mesh(
+					new THREE.BoxGeometry(width, FLOOR_HEIGHT * 0.92, UNIT_SIZE * 1.4),
+					new THREE.MeshStandardMaterial({ color, metalness: 0.1, roughness: 0.7 })
+				);
+				floorMesh.position.set(towerX, floor.floor_no * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, 0);
+				floorMesh.userData = {
+					kind: "floor",
+					building_label: tower.building_label,
+					floor_no: floor.floor_no,
+					units: floor.units,
+					baseY: floorMesh.position.y,
+				};
+				group.add(floorMesh);
+				this.floorGroups.push(floorMesh);
+			});
+
+			this.scene.add(group);
+		});
+	}
+
+	buildPlots() {
+		const plots = this.data.masterplan.plots || [];
+		const cols = Math.ceil(Math.sqrt(plots.length || 1));
+		plots.forEach((plot, i) => {
+			const col = i % cols;
+			const row = Math.floor(i / cols);
+			const size = 10;
+			const mesh = new THREE.Mesh(
+				new THREE.BoxGeometry(size * 0.9, 0.4, size * 0.9),
+				new THREE.MeshStandardMaterial({ color: STATUS_COLORS[plot.status] || 0x888888 })
+			);
+			mesh.position.set((col - cols / 2) * size + 120, 0.2, row * size);
+			mesh.userData = { kind: "plot", unit: plot };
+			this.scene.add(mesh);
+			this.plotMeshes.push(mesh);
+		});
+	}
+
+	onClick(event) {
+		const rect = this.renderer.domElement.getBoundingClientRect();
+		this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+		this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+		this.raycaster.setFromCamera(this.pointer, this.camera);
+		const hits = this.raycaster.intersectObjects([...this.floorGroups, ...this.plotMeshes], false);
+		if (!hits.length) return;
+		const obj = hits[0].object;
+
+		if (obj.userData.kind === "plot") {
+			this.showUnit(obj.userData.unit);
+		} else if (obj.userData.kind === "floor") {
+			this.explodeFloor(obj);
+		}
+	}
+
+	explodeFloor(floorMesh) {
+		const { units, floor_no, building_label, baseY } = floorMesh.userData;
+		const exploded = floorMesh.userData.exploded;
+		floorMesh.position.y = exploded ? baseY : baseY + 6;
+		floorMesh.userData.exploded = !exploded;
+		this.breadcrumb = [this.data.project.project_name, building_label, `Floor ${floor_no}`];
+		this.renderBreadcrumb();
+
+		if (units.length === 1) {
+			this.showUnit(units[0]);
+		} else if (units.length) {
+			// Multiple units on this floor: show a quick picker in the panel.
+			unitPanel.hidden = false;
+			unitBody.innerHTML =
+				`<h3>${building_label} &middot; Floor ${floor_no}</h3>` +
+				units
+					.map(
+						(u) =>
+							`<div class="row"><a href="#" data-unit="${u.unit_code}" style="color:#e4c773;">${u.unit_code}</a><span>${u.status}</span></div>`
+					)
+					.join("");
+			unitBody.querySelectorAll("[data-unit]").forEach((a) =>
+				a.addEventListener("click", (e) => {
+					e.preventDefault();
+					fetchJSON("prime_estate.services.explorer.get_unit", { unit_code: a.dataset.unit }).then((u) =>
+						this.showUnit(u)
+					);
+				})
+			);
+		}
+	}
+
+	showUnit(unit) {
+		unitPanel.hidden = false;
+		const price = unit.list_price ? `LKR ${Number(unit.list_price).toLocaleString()}` : "Price on request";
+		unitBody.innerHTML = `
+			<h3>${unit.unit_code}</h3>
+			<span class="status-pill" style="background:#${(STATUS_COLORS[unit.status] || 0x888888).toString(16)};color:#0b0b0c;">${unit.status}</span>
+			<div class="row"><span>Price</span><span>${price}</span></div>
+			${unit.area_carpet ? `<div class="row"><span>Carpet Area</span><span>${unit.area_carpet} sq ft</span></div>` : ""}
+			${unit.plot_extent_perches ? `<div class="row"><span>Plot Extent</span><span>${unit.plot_extent_perches} perches</span></div>` : ""}
+			${unit.facing ? `<div class="row"><span>Facing</span><span>${unit.facing}</span></div>` : ""}
+			${unit.view_tags ? `<div class="row"><span>View</span><span>${unit.view_tags}</span></div>` : ""}
+			${unit.floor_no !== null && unit.floor_no !== undefined ? `<div class="row"><span>Floor</span><span>${unit.floor_no}</span></div>` : ""}
+		`;
+	}
+
+	hideUnitPanel() {
+		unitPanel.hidden = true;
+	}
+
+	renderBreadcrumb() {
+		breadcrumbEl.innerHTML = this.breadcrumb
+			.filter(Boolean)
+			.map((b, i) => `<span data-i="${i}">${b}</span>`)
+			.join(" / ");
+	}
+
+	toggleWalk() {
+		this.walkMode = !this.walkMode;
+		const btn = document.getElementById("pe-explorer-walk");
+		btn.classList.toggle("active", this.walkMode);
+		btn.textContent = this.walkMode ? "Exit walk mode" : "Walk mode";
+		if (this.walkMode) {
+			this.orbit.enabled = false;
+			this.camera.position.set(0, 1.7, 30);
+			this.pointerLock.lock();
+		} else {
+			this.pointerLock.unlock();
+			this.orbit.enabled = true;
+		}
+	}
+
+	updateWalk(delta) {
+		if (!this.walkMode) return;
+		const speed = 14 * delta;
+		const forward = new THREE.Vector3();
+		this.camera.getWorldDirection(forward);
+		forward.y = 0;
+		forward.normalize();
+		const right = new THREE.Vector3().crossVectors(forward, this.camera.up);
+
+		if (this.keys["KeyW"] || this.keys["ArrowUp"]) this.camera.position.addScaledVector(forward, speed);
+		if (this.keys["KeyS"] || this.keys["ArrowDown"]) this.camera.position.addScaledVector(forward, -speed);
+		if (this.keys["KeyA"] || this.keys["ArrowLeft"]) this.camera.position.addScaledVector(right, -speed);
+		if (this.keys["KeyD"] || this.keys["ArrowRight"]) this.camera.position.addScaledVector(right, speed);
+
+		// Simple arena clamp -- this is not wall collision; the real
+		// floorplan_engine (Phase 3) is what adds that.
+		this.camera.position.x = Math.max(-150, Math.min(150, this.camera.position.x));
+		this.camera.position.z = Math.max(-150, Math.min(150, this.camera.position.z));
+		this.camera.position.y = 1.7;
+	}
+
+	onResize() {
+		this.camera.aspect = window.innerWidth / window.innerHeight;
+		this.camera.updateProjectionMatrix();
+		this.renderer.setSize(window.innerWidth, window.innerHeight);
+	}
+
+	animate() {
+		requestAnimationFrame(() => this.animate());
+		const delta = this.clock.getDelta();
+		if (this.walkMode) {
+			this.updateWalk(delta);
+		} else {
+			this.orbit.update();
+			if (this.autoTourEnabled) {
+				const t = this.clock.elapsedTime * 0.03;
+				const center = this.autoTourCenter || new THREE.Vector3(0, 8, 0);
+				const radius = this.autoTourRadius || 70;
+				this.camera.position.x = center.x + Math.sin(t) * radius;
+				this.camera.position.z = center.z + Math.cos(t) * radius;
+				this.camera.position.y = center.y + radius * 0.3;
+				this.camera.lookAt(center);
+			}
+		}
+		this.renderer.render(this.scene, this.camera);
+	}
+}
+
+function renderFallback(data) {
+	canvas.style.display = "none";
+	fallbackCanvas.style.display = "block";
+	const ctx = fallbackCanvas.getContext("2d");
+	fallbackCanvas.width = window.innerWidth;
+	fallbackCanvas.height = window.innerHeight;
+	ctx.fillStyle = "#05050a";
+	ctx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+
+	let y = 60;
+	ctx.font = "16px sans-serif";
+	data.towers.forEach((tower) => {
+		ctx.fillStyle = "#e4c773";
+		ctx.fillText(tower.building_label, 40, y);
+		y += 24;
+		tower.floors.forEach((floor) => {
+			let x = 60;
+			floor.units.forEach((unit) => {
+				ctx.fillStyle = `#${(STATUS_COLORS[unit.status] || 0x888888).toString(16).padStart(6, "0")}`;
+				ctx.fillRect(x, y, 28, 20);
+				x += 34;
+			});
+			y += 28;
+		});
+		y += 16;
+	});
+	ctx.fillStyle = "#9b9a96";
+	ctx.fillText("WebGL is unavailable — showing a simplified 2D layout.", 40, fallbackCanvas.height - 30);
+}
+
+async function main() {
+	const data = await fetchJSON("prime_estate.services.explorer.get_explorer_data", { slug });
+	loadingEl.classList.add("hidden");
+
+	if (!hasWebGL()) {
+		renderFallback(data);
+		return;
+	}
+	window.__peExplorer = new Explorer(data);
+}
+
+main().catch((err) => {
+	loadingEl.textContent = "Could not load the explorer.";
+	console.error(err);
+});

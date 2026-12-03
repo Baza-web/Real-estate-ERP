@@ -1,0 +1,386 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_link",
+  "project",
+  "project_product",
+  "property_unit",
+  "building_label",
+  "media_type",
+  "cb_link",
+  "image",
+  "video_url",
+  "sb_tags",
+  "amenity",
+  "room_type",
+  "time_of_day",
+  "cb_tags",
+  "orientation",
+  "free_tags",
+  "sb_rights",
+  "source",
+  "usage_rights",
+  "usage_rights_expiry",
+  "cb_rights",
+  "is_artist_impression",
+  "has_people",
+  "consent",
+  "sb_approval",
+  "status",
+  "is_hero",
+  "sort_order",
+  "cb_approval",
+  "width",
+  "height",
+  "is_low_resolution",
+  "sb_processing",
+  "perceptual_hash",
+  "duplicate_of",
+  "exif_stripped",
+  "cb_processing",
+  "gps_lat",
+  "gps_lng",
+  "ai_suggested_tags",
+  "tags_confirmed",
+  "sb_crops",
+  "crop_1_1",
+  "crop_4_5",
+  "cb_crops",
+  "crop_9_16",
+  "crop_16_9",
+  "sb_collections",
+  "collections"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_link",
+   "fieldtype": "Section Break",
+   "label": "Link & Type"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "project_product",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Product",
+   "options": "Project Product"
+  },
+  {
+   "fieldname": "property_unit",
+   "fieldtype": "Link",
+   "label": "Property Unit",
+   "options": "Property Unit"
+  },
+  {
+   "fieldname": "building_label",
+   "fieldtype": "Data",
+   "label": "Building"
+  },
+  {
+   "fieldname": "media_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Media Type",
+   "options": "Photo\nRender\nDrone\nSite Progress\nVideo\n360\nFloor Plan\nAmenity\nLocation\nLifestyle\nEvent\nDocument",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_link",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "label": "Image"
+  },
+  {
+   "depends_on": "eval:doc.media_type=='Video'",
+   "fieldname": "video_url",
+   "fieldtype": "Data",
+   "label": "Video URL"
+  },
+  {
+   "fieldname": "sb_tags",
+   "fieldtype": "Section Break",
+   "label": "Tags"
+  },
+  {
+   "fieldname": "amenity",
+   "fieldtype": "Link",
+   "label": "Amenity",
+   "options": "Amenity"
+  },
+  {
+   "fieldname": "room_type",
+   "fieldtype": "Select",
+   "label": "Room Type",
+   "options": "\nLiving\nKitchen\nBedroom\nBathroom\nBalcony\nDining\nOther"
+  },
+  {
+   "fieldname": "time_of_day",
+   "fieldtype": "Select",
+   "label": "Time of Day",
+   "options": "\nDay\nDusk\nNight"
+  },
+  {
+   "fieldname": "cb_tags",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Auto-detected from image dimensions on upload.",
+   "fieldname": "orientation",
+   "fieldtype": "Select",
+   "label": "Orientation",
+   "options": "\nPortrait\nLandscape\nSquare",
+   "read_only": 1
+  },
+  {
+   "description": "Comma-separated free tags.",
+   "fieldname": "free_tags",
+   "fieldtype": "Data",
+   "label": "Free Tags"
+  },
+  {
+   "fieldname": "sb_rights",
+   "fieldtype": "Section Break",
+   "label": "Rights & Consent"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Source",
+   "options": "Architect Render\nOwn Photographer\nSite Engineer\nDrone Vendor\nCustomer",
+   "reqd": 1
+  },
+  {
+   "default": "Internal",
+   "fieldname": "usage_rights",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Usage Rights",
+   "options": "Internal\nWebsite\nSocial\nAds",
+   "reqd": 1
+  },
+  {
+   "fieldname": "usage_rights_expiry",
+   "fieldtype": "Date",
+   "label": "Usage Rights Expiry"
+  },
+  {
+   "fieldname": "cb_rights",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Adds the artist's-impression disclaimer automatically wherever this image is used.",
+   "fieldname": "is_artist_impression",
+   "fieldtype": "Check",
+   "label": "Artist's Impression"
+  },
+  {
+   "default": "0",
+   "fieldname": "has_people",
+   "fieldtype": "Check",
+   "label": "People Present"
+  },
+  {
+   "depends_on": "eval:doc.has_people",
+   "fieldname": "consent",
+   "fieldtype": "Link",
+   "label": "Consent Record",
+   "options": "Media Consent"
+  },
+  {
+   "fieldname": "sb_approval",
+   "fieldtype": "Section Break",
+   "label": "Quality & Approval"
+  },
+  {
+   "default": "Uploaded",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Uploaded\nApproved for Use\nArchived"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_hero",
+   "fieldtype": "Check",
+   "label": "Hero"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort Order"
+  },
+  {
+   "fieldname": "cb_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "width",
+   "fieldtype": "Int",
+   "label": "Width (px)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "height",
+   "fieldtype": "Int",
+   "label": "Height (px)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Flagged automatically when the long edge is under the ads-safe threshold.",
+   "fieldname": "is_low_resolution",
+   "fieldtype": "Check",
+   "label": "Low Resolution",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_processing",
+   "fieldtype": "Section Break",
+   "label": "Processing"
+  },
+  {
+   "fieldname": "perceptual_hash",
+   "fieldtype": "Data",
+   "label": "Perceptual Hash",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duplicate_of",
+   "fieldtype": "Link",
+   "label": "Possible Duplicate Of",
+   "options": "Gallery Item",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "exif_stripped",
+   "fieldtype": "Check",
+   "label": "EXIF Stripped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_processing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Kept internally (never published) before EXIF is stripped from the public image variants.",
+   "fieldname": "gps_lat",
+   "fieldtype": "Float",
+   "label": "GPS Latitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gps_lng",
+   "fieldtype": "Float",
+   "label": "GPS Longitude",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "description": "Heuristic placeholder suggestions (filename/EXIF based) — NOT a real vision model. Always requires human confirmation below.",
+   "fieldname": "ai_suggested_tags",
+   "fieldtype": "Small Text",
+   "label": "AI Suggested Tags",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "tags_confirmed",
+   "fieldtype": "Check",
+   "label": "Tags Confirmed by Human"
+  },
+  {
+   "fieldname": "sb_crops",
+   "fieldtype": "Section Break",
+   "label": "Generated Crops"
+  },
+  {
+   "fieldname": "crop_1_1",
+   "fieldtype": "Attach Image",
+   "label": "Crop 1:1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crop_4_5",
+   "fieldtype": "Attach Image",
+   "label": "Crop 4:5",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_crops",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "crop_9_16",
+   "fieldtype": "Attach Image",
+   "label": "Crop 9:16",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crop_16_9",
+   "fieldtype": "Attach Image",
+   "label": "Crop 16:9",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_collections",
+   "fieldtype": "Section Break",
+   "label": "Collections"
+  },
+  {
+   "fieldname": "collections",
+   "fieldtype": "Table",
+   "label": "Collections",
+   "options": "Gallery Item Collection Link"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Gallery",
+ "name": "Gallery Item",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

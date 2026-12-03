@@ -1,0 +1,8 @@
+{
+	"name": "prime_estate",
+	"private": true,
+	"version": "0.0.1",
+	"dependencies": {
+		"three": "0.169.0"
+	}
+}
