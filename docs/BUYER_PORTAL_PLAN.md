@@ -81,7 +81,11 @@ mechanism as Phase 1's `Company.company_type`), shipped via `fixtures`.
 
 ## New/changed fields
 
-- **`Sales Order`** (Custom Field, via fixtures): `property_unit` (Link, Property Unit).
+- **`Sales Order.property_unit`** — turns out this field already exists: Phase 1's "Property
+  Unit" Accounting Dimension (`patches/v1_0/create_accounting_dimensions.py`) makes ERPNext's
+  own accounting-dimension machinery auto-generate a `property_unit` Link field on Sales Order
+  (and every other dimension-enabled transaction doctype). Nothing new to add; this plan reuses
+  it as-is instead of shipping a second, conflicting Custom Field under the same fieldname.
 - **`Project Product`** (own doctype, real field): `item` (Link, Item) — get-or-created the
   first time a Sales Order needs to bill that product type.
 

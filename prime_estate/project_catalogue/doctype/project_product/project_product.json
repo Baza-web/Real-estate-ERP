@@ -46,7 +46,8 @@
   "marketing_description_ta",
   "ideal_buyer",
   "highlights",
-  "payment_plan_examples"
+  "payment_plan_examples",
+  "item"
  ],
  "fields": [
   {
@@ -287,6 +288,14 @@
    "fieldname": "payment_plan_examples",
    "fieldtype": "Small Text",
    "label": "Payment Plan Examples"
+  },
+  {
+   "description": "The sellable Item billed on a buyer's Sales Order for this product. Get-or-created by services.portal the first time it's needed -- not typed by hand.",
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,

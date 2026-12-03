@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>My Units | Prime Estate</title>
+	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+</head>
+<body class="pe-page">
+	<nav class="pe-nav">
+		<a href="/projects">Prime Estate</a>
+		<a href="/my-units">My Units</a>
+		<a href="/me">My Profile</a>
+	</nav>
+
+	<header class="pe-hero">
+		<h1>My Units</h1>
+		<p>Your purchases, their current status, and payment progress.</p>
+	</header>
+
+	<main class="pe-grid">
+		{% for u in units %}
+		<div class="pe-card">
+			<div class="pe-card-body">
+				<span class="pe-tag">{{ u.status }}</span>
+				<h3>{{ u.unit_code }}</h3>
+				<span class="pe-meta">{{ u.project_name }}</span>
+				<span class="pe-meta">Total: LKR {{ "{:,.0f}".format(u.payment.total) }}</span>
+				<span class="pe-meta">Paid: LKR {{ "{:,.0f}".format(u.payment.paid) }}</span>
+				<span class="pe-meta">Outstanding: LKR {{ "{:,.0f}".format(u.payment.outstanding) }}</span>
+				<a class="pe-btn" href="/orders/{{ u.sales_order }}">View Payment Schedule</a>
+			</div>
+		</div>
+		{% else %}
+		<p class="pe-meta">No units found on your account yet.</p>
+		{% endfor %}
+	</main>
+
+	<footer class="pe-footer">&copy; Prime Estate</footer>
+</body>
+</html>

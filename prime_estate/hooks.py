@@ -58,6 +58,9 @@ required_apps = ["erpnext"]
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
+# Buyer portal: "Grant Portal Access" button on the Sales Order desk form.
+doctype_js = {"Sales Order": "public/js/sales_order.js"}
+
 # Svg Icons
 # ------------------
 # include app icons in desk
@@ -101,6 +104,14 @@ website_route_rules = [
 fixtures = [
 	{"doctype": "Custom Field", "filters": [["dt", "=", "Company"], ["fieldname", "=", "company_type"]]},
 ]
+
+# NOTE: Sales Order.property_unit (used by services.portal, below) is NOT a
+# fixture here. It already exists -- Phase 1's "Property Unit" Accounting
+# Dimension (patches/v1_0/create_accounting_dimensions.py) makes ERPNext's
+# own accounting_dimension machinery auto-generate that exact Link field on
+# Sales Order (and every other dimension-enabled transaction doctype). A
+# second, app-owned fixture for the same fieldname would fight that
+# machinery instead of reusing it.
 
 # Jinja
 # ----------
@@ -185,6 +196,16 @@ fixtures = [
 # 		"on_trash": "method"
 # 	}
 # }
+
+# Buyer portal (see docs/BUYER_PORTAL_PLAN.md): reject a Sales Order that
+# would double-sell a Property Unit already committed on another
+# non-cancelled order. Doesn't touch Property Unit.status -- that stays
+# governed exclusively by services.unit_status.transition().
+doc_events = {
+	"Sales Order": {
+		"validate": "prime_estate.services.portal.validate_sales_order",
+	},
+}
 
 # Scheduled Tasks
 # ---------------

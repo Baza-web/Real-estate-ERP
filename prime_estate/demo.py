@@ -26,8 +26,11 @@ import io
 import random
 
 import frappe
+from frappe.utils import add_months, getdate
 from frappe.utils.file_manager import save_file
 from PIL import Image
+
+from prime_estate.services import portal
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -67,6 +70,8 @@ def setup():
 	_create_land_products_and_units(land)
 	_create_housing_products_and_units(housing)
 
+	_create_buyer_portal_demo_data(apartment)
+
 	for project in (apartment, land, housing):
 		_create_gallery_items(project)
 
@@ -87,8 +92,45 @@ def _ensure_fixtures():
 	install_fixtures(country="Sri Lanka")
 
 
+def _ensure_fiscal_year():
+	# Bench install-app never runs the Setup Wizard, so no Fiscal Year exists
+	# at all -- and every Sales Order/Invoice validates its date falls inside
+	# one. One global (no Companies restriction) calendar-year Fiscal Year
+	# covering today is enough for demo data.
+	year = getdate().year
+	name = str(year)
+	if frappe.db.exists("Fiscal Year", name):
+		return
+	frappe.get_doc(
+		{
+			"doctype": "Fiscal Year",
+			"year": name,
+			"year_start_date": f"{year}-01-01",
+			"year_end_date": f"{year}-12-31",
+		}
+	).insert(ignore_permissions=True)
+
+
+def _ensure_price_list():
+	# Same gap as the Fiscal Year above: Setup Wizard creates "Standard
+	# Selling"/"Standard Buying", install_fixtures() doesn't.
+	if frappe.db.exists("Price List", "Standard Selling"):
+		return
+	frappe.get_doc(
+		{
+			"doctype": "Price List",
+			"price_list_name": "Standard Selling",
+			"currency": "LKR",
+			"selling": 1,
+			"enabled": 1,
+		}
+	).insert(ignore_permissions=True)
+
+
 def _ensure_company():
 	_ensure_fixtures()
+	_ensure_fiscal_year()
+	_ensure_price_list()
 	if frappe.db.exists("Company", COMPANY):
 		# "Developer accounts" (Section 2): this demo company runs an
 		# apartment tower, a land subdivision and a housing scheme under one
@@ -414,6 +456,86 @@ def _create_apartment_products_and_units(project):
 					)
 		product.reload()
 		product.recompute_price()
+
+
+def _create_buyer_portal_demo_data(project):
+	"""docs/BUYER_PORTAL_PLAN.md: one buyer, with a submitted Sales Order and
+	a down-payment-plus-instalments Payment Schedule against a real demo
+	unit, and portal access already granted -- so /my-units has something
+	to show without touching the desk first.
+	"""
+	unit_code = f"{project.name}-TowerA-01-1-YOLO-STUDIO"
+	if not frappe.db.exists("Property Unit", unit_code):
+		return
+
+	unit = frappe.get_doc("Property Unit", unit_code)
+	if unit.status != "Agreement Signed":
+		frappe.db.set_value("Property Unit", unit.name, "status", "Agreement Signed")
+
+	customer_name = "Demo Buyer - Nadeesha Perera"
+	if frappe.db.exists("Customer", customer_name):
+		customer = frappe.get_doc("Customer", customer_name)
+	else:
+		customer = frappe.new_doc("Customer")
+		customer.customer_name = customer_name
+		customer.customer_type = "Individual"
+		customer.customer_group = "Individual"
+		customer.territory = "Sri Lanka"
+		customer.insert(ignore_permissions=True)
+
+	existing_so = frappe.get_all(
+		"Sales Order",
+		filters={"property_unit": unit.name, "docstatus": ["!=", 2]},
+		limit=1,
+		pluck="name",
+	)
+	if existing_so:
+		so = frappe.get_doc("Sales Order", existing_so[0])
+	else:
+		item_code = portal._get_or_create_item_for_product(unit.project_product)
+		total = unit.list_price
+		down_payment = round(total * 0.2, -3)
+		remainder = total - down_payment
+		instalment = round(remainder / 3, -3)
+		last_instalment = remainder - instalment * 2
+		transaction_date = getdate()
+
+		so = frappe.new_doc("Sales Order")
+		so.company = COMPANY
+		so.customer = customer.name
+		so.contact_email = "nadeesha.perera.demo@example.com"
+		so.transaction_date = transaction_date
+		so.delivery_date = add_months(transaction_date, 1)
+		so.currency = "LKR"
+		so.selling_price_list = "Standard Selling"
+		so.price_list_currency = "LKR"
+		so.plc_conversion_rate = 1
+		so.property_unit = unit.name
+		so.append("items", {"item_code": item_code, "qty": 1, "rate": total})
+		for i, (due_date, amount, paid) in enumerate(
+			(
+				(transaction_date, down_payment, down_payment),
+				(add_months(transaction_date, 1), instalment, 0),
+				(add_months(transaction_date, 2), instalment, 0),
+				(add_months(transaction_date, 3), last_instalment, 0),
+			)
+		):
+			so.append(
+				"payment_schedule",
+				{
+					"due_date": due_date,
+					"description": "Down Payment" if i == 0 else f"Instalment {i}",
+					"invoice_portion": round(amount / total * 100, 2),
+					"payment_amount": amount,
+					"base_payment_amount": amount,
+					"paid_amount": paid,
+					"outstanding": amount - paid,
+				},
+			)
+		so.insert(ignore_permissions=True)
+		so.submit()
+
+	portal.grant_portal_access(so.name)
 
 
 def _create_land_products_and_units(project):
