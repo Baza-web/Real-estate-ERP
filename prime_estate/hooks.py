@@ -1,8 +1,8 @@
 app_name = "prime_estate"
-app_title = "Prime Estate"
-app_publisher = "Prime Estate"
-app_description = "Prime Estate real-estate ERP: land, housing and apartment sales on instalment plans for a Sri Lankan developer."
-app_email = "support@primeestate.lk"
+app_title = "Reality Flow"
+app_publisher = "Reality Flow"
+app_description = "Reality Flow real-estate ERP: land, housing and apartment sales on instalment plans for a Sri Lankan developer."
+app_email = "support@realityflow.lk"
 app_license = "mit"
 
 # Apps
@@ -15,7 +15,7 @@ required_apps = ["erpnext"]
 # 	{
 # 		"name": "prime_estate",
 # 		"logo": "/assets/prime_estate/logo.png",
-# 		"title": "Prime Estate",
+# 		"title": "Reality Flow",
 # 		"route": "/prime_estate",
 # 		"has_permission": "prime_estate.api.permission.has_app_permission",
 # 	}

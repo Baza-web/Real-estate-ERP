@@ -1,6 +1,6 @@
-# Prime Estate
+# Reality Flow
 
-`prime_estate` is a custom [Frappe](https://frappeframework.com) app for **Prime Estate**, a
+`prime_estate` is a custom [Frappe](https://frappeframework.com) app for **Reality Flow**, a
 Sri Lankan real-estate developer selling land plots, houses and condominium apartments on
 instalment plans to local, diaspora and foreign buyers. It runs on **Frappe v16 + ERPNext v16**
 and extends ERPNext rather than modifying it — every DocType, Custom Field, Workflow, Print

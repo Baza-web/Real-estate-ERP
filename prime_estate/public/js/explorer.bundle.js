@@ -3,7 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 
 /*
- * Prime Estate Unit Explorer -- Phase 0.
+ * Reality Flow Unit Explorer -- Phase 0.
  *
  * Everything drawn here is procedurally generated, stylised geometry (box
  * towers, flat plots, box-and-furniture room layouts) driven by real

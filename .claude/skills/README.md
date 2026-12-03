@@ -1,6 +1,6 @@
 # Creative hub skills
 
-Project-level Claude Code skills for Prime Estate's marketing/content work
+Project-level Claude Code skills for Reality Flow's marketing/content work
 (the "creative hub"). These are reference instruction sets only -- no app
 code, no doctypes. Installed as a quick, low-risk starting point; a proper
 Creative Hub module inside `prime_estate` (campaigns, content calendar,

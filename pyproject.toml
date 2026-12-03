@@ -1,9 +1,9 @@
 [project]
 name = "prime_estate"
 authors = [
-    { name = "Prime Estate", email = "support@primeestate.lk"}
+    { name = "Reality Flow", email = "support@realityflow.lk"}
 ]
-description = "Prime Estate real-estate ERP: land, housing and apartment sales on instalment plans for a Sri Lankan developer."
+description = "Reality Flow real-estate ERP: land, housing and apartment sales on instalment plans for a Sri Lankan developer."
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
