@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /*
  * Reality Flow Unit Explorer -- Phase 0.
@@ -8,10 +13,14 @@ import { PointerLockControls } from "three/examples/jsm/controls/PointerLockCont
  * Everything drawn here is procedurally generated, stylised geometry
  * (window-and-balcony towers, pitched-roof houses, flat subdivided land
  * plots, box-and-furniture room layouts) driven by real catalogue data
- * (status, price, area) fetched from the public API. There are no real
- * architect models or floor plans yet -- see docs/PHASE0_PLAN.md. Phase 3
- * replaces the geometry wholesale; this file's job is to prove the
- * interaction model (lighting, click-to-inspect, walk mode, fallback) works.
+ * (status, price, area) fetched from the public API -- no external renders
+ * or AI image tools, just more Three.js: bloom post-processing, emissive
+ * "lit window" glow (deterministic per floor, independent of the status
+ * tint), an IBL environment for reflections, procedural trees/skyline, and
+ * a cinematic fly-in on load. There are no real architect models or floor
+ * plans yet -- see docs/PHASE0_PLAN.md. Phase 3 replaces the geometry
+ * wholesale; this file's job is to prove the interaction model (lighting,
+ * click-to-inspect, walk mode, fallback) works.
  */
 
 const root = document.getElementById("pe-explorer");
@@ -83,9 +92,108 @@ function facadeTexture(unitCount) {
 	return texture;
 }
 
+// A tiny deterministic PRNG (not Math.random()) -- the same floor must look
+// the same on every reload/poll, not re-roll its lit windows at random.
+function seededRandom(seed) {
+	let s = seed % 2147483647;
+	if (s <= 0) s += 2147483646;
+	return () => {
+		s = (s * 16807) % 2147483647;
+		return (s - 1) / 2147483646;
+	};
+}
+
+function hashString(str) {
+	let h = 0;
+	for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+	return Math.abs(h) || 1;
+}
+
+// A second, independent texture on the same facade: mostly black, with a
+// deterministic random subset of windows drawn as warm, bloom-friendly
+// emissive squares. Applied as emissiveMap so it never interacts with the
+// status color tint on the base map/color (see facadeTexture() above).
+const emissiveTextureCache = new Map();
+function litWindowsTexture(unitCount, seed) {
+	const key = `${unitCount}:${seed}`;
+	if (emissiveTextureCache.has(key)) return emissiveTextureCache.get(key);
+
+	const canvas = document.createElement("canvas");
+	canvas.width = 128;
+	canvas.height = 64;
+	const ctx = canvas.getContext("2d");
+	ctx.fillStyle = "#000000";
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+	const cols = Math.max(unitCount * 2, 4);
+	const gap = canvas.width / cols;
+	const winW = gap * 0.55;
+	const winH = canvas.height * 0.42;
+	const rand = seededRandom(seed);
+	for (let i = 0; i < cols; i++) {
+		if (rand() < 0.6) {
+			ctx.fillStyle = "rgba(255, 196, 120, 0.95)";
+			ctx.fillRect(i * gap + gap * 0.22, canvas.height * 0.22, winW, winH);
+		}
+	}
+
+	const texture = new THREE.CanvasTexture(canvas);
+	texture.colorSpace = THREE.SRGBColorSpace;
+	emissiveTextureCache.set(key, texture);
+	return texture;
+}
+
+// A flat silhouette, not real geometry -- drawn once and placed far behind
+// the scene as a backdrop plane, the same "bake it into a canvas" approach
+// as the facade/window textures above.
+function skylineTexture() {
+	const canvas = document.createElement("canvas");
+	canvas.width = 1024;
+	canvas.height = 256;
+	const ctx = canvas.getContext("2d");
+	const rand = seededRandom(42);
+	let x = 0;
+	while (x < canvas.width) {
+		const w = 24 + rand() * 50;
+		const h = 60 + rand() * 170;
+		ctx.fillStyle = "rgba(18, 15, 22, 0.8)";
+		ctx.fillRect(x, canvas.height - h, w, h);
+		ctx.fillStyle = "rgba(255, 200, 140, 0.55)";
+		for (let i = 0; i < Math.floor(h / 20); i++) {
+			if (rand() < 0.4) ctx.fillRect(x + w * 0.35, canvas.height - h + i * 18 + 6, 3, 5);
+		}
+		x += w + 6;
+	}
+	const texture = new THREE.CanvasTexture(canvas);
+	texture.colorSpace = THREE.SRGBColorSpace;
+	return texture;
+}
+
+function makeTree(scale) {
+	const group = new THREE.Group();
+	const trunk = new THREE.Mesh(
+		new THREE.CylinderGeometry(0.12 * scale, 0.16 * scale, 1.4 * scale, 6),
+		new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 })
+	);
+	trunk.position.y = 0.7 * scale;
+	trunk.castShadow = true;
+	group.add(trunk);
+
+	const canopy = new THREE.Mesh(
+		new THREE.SphereGeometry(0.9 * scale, 7, 6),
+		new THREE.MeshStandardMaterial({ color: 0x25381f, roughness: 0.85 })
+	);
+	canopy.position.y = 1.7 * scale;
+	canopy.scale.y = 1.15;
+	canopy.castShadow = true;
+	group.add(canopy);
+
+	return group;
+}
+
 const LIGHTING_PRESETS = {
 	day: { sky: 0x9fd2ff, ambient: 0xffffff, ambientIntensity: 0.9, sun: 0xffffff, sunIntensity: 1.1, fog: 0x9fd2ff },
-	dusk: { sky: 0xd98a4a, ambient: 0xffb37a, ambientIntensity: 0.55, sun: 0xffb37a, sunIntensity: 0.8, fog: 0x7a4a3a },
+	dusk: { sky: 0xd9793f, ambient: 0xffad6b, ambientIntensity: 0.6, sun: 0xffb37a, sunIntensity: 0.85, fog: 0x6b3d3a },
 	night: { sky: 0x05060f, ambient: 0x3a4a6b, ambientIntensity: 0.35, sun: 0x8fa8ff, sunIntensity: 0.35, fog: 0x05060f },
 };
 
@@ -133,6 +241,25 @@ class Explorer {
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
 		this.renderer.shadowMap.enabled = true;
 		this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+		this.renderer.toneMappingExposure = 1.05;
+		this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+		// A generic indoor-ish IBL environment (not a real place, just a
+		// Three.js reference scene baked to a cubemap) so glass/metal/water
+		// materials get believable reflections without loading an HDR asset.
+		const pmrem = new THREE.PMREMGenerator(this.renderer);
+		this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+		pmrem.dispose();
+
+		this.composer = new EffectComposer(this.renderer);
+		this.composer.addPass(new RenderPass(this.scene, this.camera));
+		// A high threshold so only genuinely emissive pixels (lit windows)
+		// bloom -- the sky/fog/sun are bright too, but flat (non-emissive)
+		// color, so they stay under it and don't wash the whole frame out.
+		this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.4, 0.92);
+		this.composer.addPass(this.bloomPass);
+		this.composer.addPass(new OutputPass());
 
 		this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
 		this.orbit.target.set(0, 5, 0);
@@ -173,9 +300,11 @@ class Explorer {
 		this.pointer = new THREE.Vector2();
 		this.renderer.domElement.addEventListener("click", (e) => this.onClick(e));
 
-		this.setLighting("day");
+		this.setLighting("dusk");
 		this.buildTowers();
 		this.buildPlots();
+		this.buildSkyline();
+		this.buildLandscaping();
 		// The camera used to sit at a fixed (40, 40, 60) regardless of the
 		// project's actual scale -- fine for a 3-4 floor test building, but a
 		// real 15-floor tower dwarfed it, so the initial view was just a
@@ -269,8 +398,27 @@ class Explorer {
 		const center = box.getCenter(new THREE.Vector3());
 		const maxDim = Math.max(size.x, size.y, size.z);
 		const distance = (maxDim / (2 * Math.tan((this.camera.fov * Math.PI) / 360))) * 1.4;
+		const heroPosition = new THREE.Vector3(
+			center.x + distance * 0.6,
+			center.y + distance * 0.5,
+			center.z + distance * 0.8
+		);
 
-		this.camera.position.set(center.x + distance * 0.6, center.y + distance * 0.5, center.z + distance * 0.8);
+		if (prefersReducedMotion) {
+			this.camera.position.copy(heroPosition);
+		} else {
+			// A wide, high establishing shot that eases into the hero framing
+			// over a couple of seconds -- see the intro branch in animate().
+			this.camera.position.set(
+				center.x + distance * 1.8,
+				center.y + distance * 1.7,
+				center.z + distance * 2.3
+			);
+			this.introFrom = this.camera.position.clone();
+			this.introTo = heroPosition;
+			this.introElapsed = 0;
+			this.introDuration = 2.4;
+		}
 		this.orbit.target.copy(center);
 		this.orbit.update();
 
@@ -301,7 +449,15 @@ class Explorer {
 				const color = statusColor(floor.units.map((u) => u.status));
 				const floorMesh = new THREE.Mesh(
 					new THREE.BoxGeometry(width, FLOOR_HEIGHT * 0.92, depth),
-					new THREE.MeshStandardMaterial({ map: facadeTexture(unitCount), color, metalness: 0.1, roughness: 0.75 })
+					new THREE.MeshStandardMaterial({
+						map: facadeTexture(unitCount),
+						color,
+						metalness: 0.15,
+						roughness: 0.6,
+						emissive: 0xffc478,
+						emissiveMap: litWindowsTexture(unitCount, hashString(`${tower.building_label}-${floor.floor_no}`)),
+						emissiveIntensity: 1.6,
+					})
 				);
 				floorMesh.position.set(towerX, floor.floor_no * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, 0);
 				floorMesh.castShadow = true;
@@ -460,6 +616,50 @@ class Explorer {
 		return group;
 	}
 
+	buildSkyline() {
+		const skyline = new THREE.Mesh(
+			new THREE.PlaneGeometry(900, 220),
+			new THREE.MeshBasicMaterial({ map: skylineTexture(), transparent: true, depthWrite: false })
+		);
+		skyline.position.set(0, 100, -260);
+		this.scene.add(skyline);
+	}
+
+	buildLandscaping() {
+		// Only the tower masterplan gets the hero pool + tree ring -- a bare
+		// land subdivision or a street of houses doesn't read as "landscaped"
+		// the same way, and scattering trees across 200 plots would just be
+		// noise, not atmosphere.
+		if (!this.floorGroups.length) return;
+
+		const box = new THREE.Box3();
+		this.floorGroups.forEach((m) => box.expandByObject(m));
+		const size = box.getSize(new THREE.Vector3());
+		const center = box.getCenter(new THREE.Vector3());
+		const spread = Math.max(size.x, size.z) * 0.9;
+
+		const rand = seededRandom(7);
+		for (let i = 0; i < 24; i++) {
+			const tree = makeTree(0.8 + rand() * 0.6);
+			const angle = rand() * Math.PI * 2;
+			const radius = spread * 0.55 + rand() * spread * 0.35;
+			tree.position.set(center.x + Math.cos(angle) * radius, 0, center.z + Math.sin(angle) * radius);
+			this.scene.add(tree);
+		}
+
+		// A low-roughness slab reflects the IBL environment (and, with
+		// bloom, the towers' own lit windows) enough to read as a pool
+		// without the cost of a true planar reflection render pass.
+		const pool = new THREE.Mesh(
+			new THREE.PlaneGeometry(size.x * 0.9, 10),
+			new THREE.MeshStandardMaterial({ color: 0x0c3a46, roughness: 0.08, metalness: 0.35 })
+		);
+		pool.rotation.x = -Math.PI / 2;
+		pool.position.set(center.x, 0.05, center.z + size.z / 2 + 8);
+		pool.receiveShadow = true;
+		this.scene.add(pool);
+	}
+
 	onClick(event) {
 		const rect = this.renderer.domElement.getBoundingClientRect();
 		this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -581,12 +781,20 @@ class Explorer {
 		this.camera.aspect = window.innerWidth / window.innerHeight;
 		this.camera.updateProjectionMatrix();
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
+		this.composer.setSize(window.innerWidth, window.innerHeight);
 	}
 
 	animate() {
 		requestAnimationFrame(() => this.animate());
 		const delta = this.clock.getDelta();
-		if (this.walkMode) {
+		if (this.introTo && this.introElapsed < this.introDuration) {
+			this.introElapsed += delta;
+			const t = Math.min(this.introElapsed / this.introDuration, 1);
+			const eased = 1 - (1 - t) ** 3;
+			this.camera.position.lerpVectors(this.introFrom, this.introTo, eased);
+			this.camera.lookAt(this.autoTourCenter || new THREE.Vector3(0, 8, 0));
+			this.orbit.update();
+		} else if (this.walkMode) {
 			this.updateWalk(delta);
 		} else {
 			this.orbit.update();
@@ -600,7 +808,7 @@ class Explorer {
 				this.camera.lookAt(center);
 			}
 		}
-		this.renderer.render(this.scene, this.camera);
+		this.composer.render();
 	}
 }
 
