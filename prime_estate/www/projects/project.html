@@ -6,16 +6,21 @@
 	<title>{{ project.project_name }} | Reality Flow</title>
 	<meta name="description" content="{{ project.short_description or project.tagline or '' }}">
 	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+	<script src="/assets/prime_estate/js/site.js" defer></script>
 </head>
 <body class="pe-page">
 	<nav class="pe-nav">
-		<a href="/projects">Reality Flow</a>
-		<a href="/projects">All Projects</a>
+		<a class="pe-brand" href="/projects"><span class="pe-brand-mark">RF</span> Reality Flow</a>
+		<button class="pe-nav-toggle" type="button" aria-label="Toggle menu">&#9776;</button>
+		<div class="pe-nav-links">
+			<a href="/projects">All Projects</a>
+			<a href="/my-units">My Units</a>
+		</div>
 	</nav>
 
 	<header class="pe-hero" {% if project.hero_image %}style="background:linear-gradient(0deg, rgba(11,11,12,0.92), rgba(11,11,12,0.6)), url('{{ project.hero_image }}') center/cover;"{% endif %}>
 		<span class="pe-tag">{{ project.project_type }} &middot; {{ project.status }}</span>
-		<h1>{{ project.project_name }}</h1>
+		<h1><span class="pe-gradient-text">{{ project.project_name }}</span></h1>
 		<p>{{ project.tagline or project.short_description or "" }}</p>
 		{% if project.price_from %}
 		<p class="pe-price">From LKR {{ "{:,.0f}".format(project.price_from) }}{% if project.price_to and project.price_to != project.price_from %} &ndash; {{ "{:,.0f}".format(project.price_to) }}{% endif %}</p>
@@ -27,7 +32,7 @@
 	</header>
 
 	{% if project.description_en %}
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>About {{ project.project_name }}</h2>
 		<div>{{ project.description_en }}</div>
 		{% if project.why_location %}<p class="pe-meta">{{ project.why_location }}</p>{% endif %}
@@ -35,11 +40,11 @@
 	{% endif %}
 
 	{% if products %}
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>Products</h2>
 		<div class="pe-grid" style="padding:0;">
 			{% for p in products %}
-			<div class="pe-card">
+			<div class="pe-card pe-reveal">
 				{% if p.floor_plan_image %}<img src="{{ p.floor_plan_image }}" alt="{{ p.product_name }}">{% endif %}
 				<div class="pe-card-body">
 					<span class="pe-tag">{{ p.category }}</span>
@@ -57,7 +62,7 @@
 	{% endif %}
 
 	{% if project.amenities %}
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>Amenities</h2>
 		<div class="pe-amenity-grid">
 			{% for a in project.amenities %}
@@ -68,11 +73,11 @@
 	{% endif %}
 
 	{% if gallery %}
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>Gallery</h2>
 		<div class="pe-grid" style="padding:0;">
 			{% for g in gallery %}
-			<div class="pe-card">
+			<div class="pe-card pe-reveal">
 				{% if g.image %}<img src="{{ g.image }}" alt="">{% endif %}
 				{% if g.is_artist_impression %}<div class="pe-card-body"><span class="pe-disclaimer">Artist's impression</span></div>{% endif %}
 			</div>
@@ -82,7 +87,7 @@
 	{% endif %}
 
 	{% if project.selling_points %}
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>Why {{ project.project_name }}</h2>
 		<div class="pe-amenity-grid">
 			{% for s in project.selling_points %}
@@ -93,7 +98,7 @@
 	{% endif %}
 
 	{% if project.faqs %}
-	<section class="pe-section pe-faq">
+	<section class="pe-section pe-faq pe-reveal">
 		<h2>FAQs</h2>
 		{% for f in project.faqs %}
 		<details>
@@ -104,6 +109,46 @@
 	</section>
 	{% endif %}
 
-	<footer class="pe-footer">&copy; Reality Flow &middot; All renders are artist's impressions unless noted otherwise.</footer>
+	<section class="pe-cta pe-reveal">
+		<div class="pe-cta-box">
+			<h2>Ready to make {{ project.project_name }} yours?</h2>
+			<p>Book a site visit or start a conversation with our sales team -- no obligation, no pressure.</p>
+			{% if project.explorer_enabled %}
+			<a class="pe-btn" href="/explore/{{ project.slug }}">Explore in 3D</a>
+			{% else %}
+			<a class="pe-btn" href="/projects">Browse All Projects</a>
+			{% endif %}
+		</div>
+	</section>
+
+	<footer class="pe-footer">
+		<div class="pe-footer-grid">
+			<div>
+				<h4>Reality Flow</h4>
+				<p>Land, houses and condominium apartments across Sri Lanka, sold on instalment plans built for local, diaspora and foreign buyers.</p>
+			</div>
+			<div>
+				<h4>Explore</h4>
+				<ul class="pe-footer-links">
+					<li><a href="/projects">All Projects</a></li>
+					<li><a href="/my-units">My Units</a></li>
+				</ul>
+			</div>
+			<div>
+				<h4>Buyers</h4>
+				<ul class="pe-footer-links">
+					<li><a href="/my-units">Payment Schedules</a></li>
+					<li><a href="/login">Buyer Login</a></li>
+				</ul>
+			</div>
+			<div>
+				<h4>Legal</h4>
+				<ul class="pe-footer-links">
+					<li><a href="#">Artist's Impressions Notice</a></li>
+				</ul>
+			</div>
+		</div>
+		<div class="pe-footer-bottom">&copy; Reality Flow &middot; All renders are artist's impressions unless noted otherwise.</div>
+	</footer>
 </body>
 </html>

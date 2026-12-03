@@ -5,30 +5,35 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>{{ title }} | Reality Flow</title>
 	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+	<script src="/assets/prime_estate/js/site.js" defer></script>
 </head>
 <body class="pe-page">
 	<nav class="pe-nav">
-		<a href="/projects">Reality Flow</a>
-		<a href="/my-units">My Units</a>
-		<a href="/me">My Profile</a>
+		<a class="pe-brand" href="/projects"><span class="pe-brand-mark">RF</span> Reality Flow</a>
+		<button class="pe-nav-toggle" type="button" aria-label="Toggle menu">&#9776;</button>
+		<div class="pe-nav-links">
+			<a href="/projects">Projects</a>
+			<a href="/my-units">My Units</a>
+			<a href="/me">My Profile</a>
+		</div>
 	</nav>
 
 	<header class="pe-hero">
-		<h1>{{ order.unit_code }}</h1>
+		<h1><span class="pe-gradient-text">{{ order.unit_code }}</span></h1>
 		<p>{{ order.project_name }} &middot; <span class="pe-tag">{{ order.status }}</span></p>
 	</header>
 
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>Summary</h2>
 		<span class="pe-meta">Total Price: LKR {{ "{:,.0f}".format(order.payment.total) }}</span><br>
 		<span class="pe-meta">Paid So Far: LKR {{ "{:,.0f}".format(order.payment.paid) }}</span><br>
 		<span class="pe-price">Outstanding: LKR {{ "{:,.0f}".format(order.payment.outstanding) }}</span>
 	</section>
 
-	<section class="pe-section">
+	<section class="pe-section pe-reveal">
 		<h2>Monthly Payment Schedule</h2>
 	</section>
-	<div class="pe-table-wrap">
+	<div class="pe-table-wrap pe-reveal">
 		<table class="pe-table">
 			<thead>
 				<tr>
@@ -63,6 +68,34 @@
 		</table>
 	</div>
 
-	<footer class="pe-footer">&copy; Reality Flow</footer>
+	<footer class="pe-footer">
+		<div class="pe-footer-grid">
+			<div>
+				<h4>Reality Flow</h4>
+				<p>Land, houses and condominium apartments across Sri Lanka, sold on instalment plans built for local, diaspora and foreign buyers.</p>
+			</div>
+			<div>
+				<h4>Explore</h4>
+				<ul class="pe-footer-links">
+					<li><a href="/projects">All Projects</a></li>
+					<li><a href="/my-units">My Units</a></li>
+				</ul>
+			</div>
+			<div>
+				<h4>Buyers</h4>
+				<ul class="pe-footer-links">
+					<li><a href="/my-units">Payment Schedules</a></li>
+					<li><a href="/me">My Profile</a></li>
+				</ul>
+			</div>
+			<div>
+				<h4>Legal</h4>
+				<ul class="pe-footer-links">
+					<li><a href="#">Artist's Impressions Notice</a></li>
+				</ul>
+			</div>
+		</div>
+		<div class="pe-footer-bottom">&copy; Reality Flow</div>
+	</footer>
 </body>
 </html>

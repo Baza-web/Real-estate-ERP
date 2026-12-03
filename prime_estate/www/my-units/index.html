@@ -5,22 +5,27 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>My Units | Reality Flow</title>
 	<link rel="stylesheet" href="/assets/prime_estate/css/prime_estate.css">
+	<script src="/assets/prime_estate/js/site.js" defer></script>
 </head>
 <body class="pe-page">
 	<nav class="pe-nav">
-		<a href="/projects">Reality Flow</a>
-		<a href="/my-units">My Units</a>
-		<a href="/me">My Profile</a>
+		<a class="pe-brand" href="/projects"><span class="pe-brand-mark">RF</span> Reality Flow</a>
+		<button class="pe-nav-toggle" type="button" aria-label="Toggle menu">&#9776;</button>
+		<div class="pe-nav-links">
+			<a href="/projects">Projects</a>
+			<a href="/my-units">My Units</a>
+			<a href="/me">My Profile</a>
+		</div>
 	</nav>
 
 	<header class="pe-hero">
-		<h1>My Units</h1>
+		<h1>My <span class="pe-gradient-text">Units</span></h1>
 		<p>Your purchases, their current status, and payment progress.</p>
 	</header>
 
 	<main class="pe-grid">
 		{% for u in units %}
-		<div class="pe-card">
+		<div class="pe-card pe-reveal">
 			<div class="pe-card-body">
 				<span class="pe-tag">{{ u.status }}</span>
 				<h3>{{ u.unit_code }}</h3>
@@ -36,6 +41,34 @@
 		{% endfor %}
 	</main>
 
-	<footer class="pe-footer">&copy; Reality Flow</footer>
+	<footer class="pe-footer">
+		<div class="pe-footer-grid">
+			<div>
+				<h4>Reality Flow</h4>
+				<p>Land, houses and condominium apartments across Sri Lanka, sold on instalment plans built for local, diaspora and foreign buyers.</p>
+			</div>
+			<div>
+				<h4>Explore</h4>
+				<ul class="pe-footer-links">
+					<li><a href="/projects">All Projects</a></li>
+					<li><a href="/my-units">My Units</a></li>
+				</ul>
+			</div>
+			<div>
+				<h4>Buyers</h4>
+				<ul class="pe-footer-links">
+					<li><a href="/my-units">Payment Schedules</a></li>
+					<li><a href="/me">My Profile</a></li>
+				</ul>
+			</div>
+			<div>
+				<h4>Legal</h4>
+				<ul class="pe-footer-links">
+					<li><a href="#">Artist's Impressions Notice</a></li>
+				</ul>
+			</div>
+		</div>
+		<div class="pe-footer-bottom">&copy; Reality Flow</div>
+	</footer>
 </body>
 </html>
