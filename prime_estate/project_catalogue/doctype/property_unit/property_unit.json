@@ -214,12 +214,13 @@
    "label": "Commercial"
   },
   {
-   "description": "Phase 0 placeholder: set directly. The Phase 2 pricing engine (Unit Price List, floor-rise/view premiums, discounts) will compute this instead.",
+   "description": "Computed by services.pricing.compute_price() from the project's Active Unit Price List in Property Unit.validate(). Falls back to whatever this already holds when the project has no Active price list (legacy/Phase 0 data) -- not editable by hand once one exists.",
    "fieldname": "list_price",
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "List Price",
-   "options": "LKR"
+   "options": "LKR",
+   "read_only": 1
   },
   {
    "fieldname": "sb_explorer",

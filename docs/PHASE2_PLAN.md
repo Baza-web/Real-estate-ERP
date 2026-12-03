@@ -80,7 +80,7 @@ same tests/lint/migrate/demo/browser-check discipline as every phase so far.
 |---|---|---|
 | Versioned, approvable price lists | — (ERPNext's own `Price List`/`Item Price` are flat, no floor-rise/premium formula, no workflow approval built in) | `Unit Price List`, `Unit Price Rule` |
 | A priced snapshot with validity/discount | — | `Unit Price Quote` |
-| Discount-above-threshold approval | Frappe `Workflow` doctype (configured against `Unit Price Quote`, not hand-rolled) | — |
+| Discount-above-threshold approval | An explicit guarded state machine in `services/pricing.py` (`transition_quote()`), not Frappe's `Workflow` doctype — this app's own established pattern from Phase 1's `services/unit_status.transition()`, not a second, differently-shaped mechanism for the same kind of problem | — |
 | Computing/aggregating a price | `services/pricing.py` (Phase 0's `product_unit_totals`/`project_unit_totals` MIN/MAX aggregates — unchanged, they already just read `list_price`) | `services/pricing.compute_price()` |
 
 ## Design decisions (2a)
@@ -125,12 +125,15 @@ same tests/lint/migrate/demo/browser-check discipline as every phase so far.
 
 ## Hooks
 
-- `doc_events["Unit Price List"]["on_update_after_submit"]`-equivalent: this phase uses a
-  `Workflow` (`on_change` action hooks already fire doc events), with
-  `doc_events["Unit Price List"]["on_update"]` recomputing every unit in the project when
-  `workflow_state` reaches `Active`.
-- `doc_events["Property Unit"]["before_save"]`: recompute `list_price` from the project's Active
-  price list, if one exists (falls through untouched otherwise).
+- No new `doc_events` entries. `Unit Price List` and `Unit Price Quote` state changes go
+  through `services.pricing.transition_list()`/`transition_quote()` (whitelisted service
+  functions, same shape as `services.unit_status.transition()`), which call
+  `frappe.get_doc(...).save()` themselves after validating the transition -- not a doc event
+  reacting after the fact.
+- `Property Unit.validate()` gains one more step: recompute `list_price` from the project's
+  Active price list, if one exists (falls through untouched otherwise). This lives in the
+  doctype's own controller, matching how `building_label`/`floor_no` are already derived in
+  `Property Unit.validate()` from `building`/`floor` -- not a separate hook.
 
 ## Risks / open questions for the owner
 

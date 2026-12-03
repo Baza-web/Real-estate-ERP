@@ -1,0 +1,209 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "unit",
+  "price_list",
+  "customer",
+  "workflow_state",
+  "cb_basics",
+  "valid_till",
+  "sb_components",
+  "base_amount",
+  "floor_rise_amount",
+  "cb_components",
+  "view_premium_amount",
+  "corner_premium_amount",
+  "parking_premium_amount",
+  "escalation_amount",
+  "sb_subtotal",
+  "subtotal",
+  "cb_subtotal",
+  "discount_amount",
+  "discount_reason",
+  "final_price"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "UPQ-.YYYY.-"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Unit",
+   "options": "Property Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Price List",
+   "options": "Unit Price List",
+   "reqd": 1
+  },
+  {
+   "description": "Optional at quote stage -- a quote can be drafted before a buyer is identified.",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer"
+  },
+  {
+   "default": "Draft",
+   "description": "Only ever changed via services.pricing.transition_quote() -- never edited directly here.",
+   "fieldname": "workflow_state",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "State",
+   "options": "Draft\nPending Approval\nApproved\nRejected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "valid_till",
+   "fieldtype": "Date",
+   "label": "Valid Till"
+  },
+  {
+   "fieldname": "sb_components",
+   "fieldtype": "Section Break",
+   "label": "Computed Components (snapshot -- read only)"
+  },
+  {
+   "fieldname": "base_amount",
+   "fieldtype": "Currency",
+   "label": "Base Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "floor_rise_amount",
+   "fieldtype": "Currency",
+   "label": "Floor Rise Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_components",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "view_premium_amount",
+   "fieldtype": "Currency",
+   "label": "View Premium Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "corner_premium_amount",
+   "fieldtype": "Currency",
+   "label": "Corner Premium Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parking_premium_amount",
+   "fieldtype": "Currency",
+   "label": "Parking Premium Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "escalation_amount",
+   "fieldtype": "Currency",
+   "label": "Escalation Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_subtotal",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "subtotal",
+   "fieldtype": "Currency",
+   "label": "Subtotal (before discount)",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_subtotal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "discount_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount",
+   "options": "LKR"
+  },
+  {
+   "depends_on": "eval:doc.discount_amount",
+   "fieldname": "discount_reason",
+   "fieldtype": "Small Text",
+   "label": "Discount Reason"
+  },
+  {
+   "fieldname": "final_price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Final Price",
+   "options": "LKR",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Unit Price Quote",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

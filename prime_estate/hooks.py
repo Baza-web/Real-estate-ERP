@@ -59,7 +59,13 @@ required_apps = ["erpnext"]
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
 # Buyer portal: "Grant Portal Access" button on the Sales Order desk form.
-doctype_js = {"Sales Order": "public/js/sales_order.js"}
+# Phase 2a: price list/quote workflow buttons and the bulk re-price action.
+doctype_js = {
+	"Sales Order": "public/js/sales_order.js",
+	"Unit Price List": "public/js/unit_price_list.js",
+	"Unit Price Quote": "public/js/unit_price_quote.js",
+	"Development Project": "public/js/development_project.js",
+}
 
 # Svg Icons
 # ------------------

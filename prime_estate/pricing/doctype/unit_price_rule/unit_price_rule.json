@@ -1,0 +1,168 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "project_product",
+  "rate_basis",
+  "base_rate",
+  "cb_rate",
+  "start_floor",
+  "floor_rise_amount",
+  "sb_premiums",
+  "premium_sea",
+  "premium_lake",
+  "premium_park",
+  "cb_premiums",
+  "premium_road",
+  "premium_city",
+  "corner_premium",
+  "parking_slot_rate",
+  "sb_escalation",
+  "phase_escalation_after_percent_sold",
+  "phase_escalation_percent"
+ ],
+ "fields": [
+  {
+   "fieldname": "project_product",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Project Product",
+   "options": "Project Product",
+   "reqd": 1
+  },
+  {
+   "default": "Per Sq Ft",
+   "fieldname": "rate_basis",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Rate Basis",
+   "options": "Per Sq Ft\nPer Perch",
+   "reqd": 1
+  },
+  {
+   "description": "Rate per sq ft (apartments/houses, against area_super or area_carpet) or per perch (land, against plot_extent_perches), before any premium or escalation.",
+   "fieldname": "base_rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Base Rate",
+   "options": "LKR",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_rate",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "The floor this product's pricing treats as the baseline (floor_rise_amount is charged per floor above this one) -- not necessarily the building's structural ground floor.",
+   "fieldname": "start_floor",
+   "fieldtype": "Int",
+   "label": "Start Floor"
+  },
+  {
+   "default": "0",
+   "fieldname": "floor_rise_amount",
+   "fieldtype": "Currency",
+   "label": "Floor Rise Amount (per floor above Start Floor)",
+   "options": "LKR"
+  },
+  {
+   "fieldname": "sb_premiums",
+   "fieldtype": "Section Break",
+   "label": "View Premiums"
+  },
+  {
+   "default": "0",
+   "description": "Added when a unit's view_tags contains \"sea\".",
+   "fieldname": "premium_sea",
+   "fieldtype": "Currency",
+   "label": "Sea View",
+   "options": "LKR"
+  },
+  {
+   "default": "0",
+   "description": "Added when a unit's view_tags contains \"lake\".",
+   "fieldname": "premium_lake",
+   "fieldtype": "Currency",
+   "label": "Lake View",
+   "options": "LKR"
+  },
+  {
+   "default": "0",
+   "description": "Added when a unit's view_tags contains \"park\".",
+   "fieldname": "premium_park",
+   "fieldtype": "Currency",
+   "label": "Park View",
+   "options": "LKR"
+  },
+  {
+   "fieldname": "cb_premiums",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Added when a unit's view_tags contains \"road\".",
+   "fieldname": "premium_road",
+   "fieldtype": "Currency",
+   "label": "Road View",
+   "options": "LKR"
+  },
+  {
+   "default": "0",
+   "description": "Added when a unit's view_tags contains \"city\".",
+   "fieldname": "premium_city",
+   "fieldtype": "Currency",
+   "label": "City View",
+   "options": "LKR"
+  },
+  {
+   "default": "0",
+   "fieldname": "corner_premium",
+   "fieldtype": "Currency",
+   "label": "Corner Unit Premium",
+   "options": "LKR"
+  },
+  {
+   "default": "0",
+   "description": "Multiplied by Property Unit.parking_slots.",
+   "fieldname": "parking_slot_rate",
+   "fieldtype": "Currency",
+   "label": "Parking Slot Rate",
+   "options": "LKR"
+  },
+  {
+   "fieldname": "sb_escalation",
+   "fieldtype": "Section Break",
+   "label": "Phase Escalation"
+  },
+  {
+   "default": "0",
+   "description": "Once this % of this product's active units are sold (not Available/Held), the escalation below applies.",
+   "fieldname": "phase_escalation_after_percent_sold",
+   "fieldtype": "Percent",
+   "label": "Escalate After % Sold"
+  },
+  {
+   "default": "0",
+   "description": "% added to the subtotal (before premiums are untouched; applied to base+floor rise+premiums) once the threshold above is crossed.",
+   "fieldname": "phase_escalation_percent",
+   "fieldtype": "Percent",
+   "label": "Escalation %"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Unit Price Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

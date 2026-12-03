@@ -22,6 +22,7 @@ class PropertyUnit(Document):
 		if self.status not in STATUSES:
 			frappe.throw(frappe._("Invalid unit status: {0}").format(self.status))
 		self._sync_building_floor_labels()
+		self._compute_list_price()
 
 	def on_update(self):
 		self._recompute_parents()
@@ -41,6 +42,17 @@ class PropertyUnit(Document):
 				self.building = building
 		if self.building:
 			self.building_label = frappe.db.get_value("Building", self.building, "building_name")
+
+	def _compute_list_price(self):
+		"""Phase 2a: list_price is computed from the project's Active Unit
+		Price List, if one exists. A unit whose project has none keeps
+		whatever list_price already holds (Phase 0/legacy data), so old
+		projects without a price list don't break."""
+		from prime_estate.services import pricing
+
+		totals = pricing.compute_price(self)
+		if totals:
+			self.list_price = totals["subtotal"]
 
 	def _recompute_parents(self):
 		frappe.get_cached_doc("Project Product", self.project_product).recompute_price()

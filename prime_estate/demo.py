@@ -30,7 +30,7 @@ from frappe.utils import add_months, getdate
 from frappe.utils.file_manager import save_file
 from PIL import Image
 
-from prime_estate.services import portal
+from prime_estate.services import portal, pricing
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -70,6 +70,7 @@ def setup():
 	_create_land_products_and_units(land)
 	_create_housing_products_and_units(housing)
 
+	_create_pricing_demo_data(apartment)
 	_create_buyer_portal_demo_data(apartment)
 
 	for project in (apartment, land, housing):
@@ -456,6 +457,104 @@ def _create_apartment_products_and_units(project):
 					)
 		product.reload()
 		product.recompute_price()
+
+
+def _create_pricing_demo_data(project):
+	"""Phase 2a: an Active Unit Price List for YOLO Residencies, replacing
+	the Phase 0 hand-typed unit prices (set directly in _new_unit() calls
+	above) with ones services.pricing.compute_price() computes -- activating
+	it recomputes every unit's list_price to match. Also one sample,
+	within-threshold-discount Unit Price Quote.
+	"""
+	if frappe.get_all("Unit Price List", filters={"project": project.name}, limit=1):
+		return
+
+	rules = [
+		dict(
+			project_product="YOLO-STUDIO",
+			rate_basis="Per Sq Ft",
+			base_rate=45000,
+			floor_rise_amount=50000,
+			premium_sea=1500000,
+			premium_lake=800000,
+			premium_park=500000,
+			premium_city=300000,
+			corner_premium=750000,
+			parking_slot_rate=500000,
+			phase_escalation_after_percent_sold=30,
+			phase_escalation_percent=5,
+		),
+		dict(
+			project_product="YOLO-1BR",
+			rate_basis="Per Sq Ft",
+			base_rate=43000,
+			floor_rise_amount=50000,
+			premium_sea=1800000,
+			premium_lake=900000,
+			premium_park=600000,
+			premium_city=350000,
+			corner_premium=850000,
+			parking_slot_rate=500000,
+			phase_escalation_after_percent_sold=30,
+			phase_escalation_percent=5,
+		),
+		dict(
+			project_product="YOLO-2BR",
+			rate_basis="Per Sq Ft",
+			base_rate=42000,
+			floor_rise_amount=50000,
+			premium_sea=2200000,
+			premium_lake=1100000,
+			premium_park=700000,
+			premium_city=400000,
+			corner_premium=1000000,
+			parking_slot_rate=500000,
+			phase_escalation_after_percent_sold=30,
+			phase_escalation_percent=5,
+		),
+		dict(
+			project_product="YOLO-PH",
+			rate_basis="Per Sq Ft",
+			base_rate=50000,
+			floor_rise_amount=0,
+			premium_sea=5000000,
+			premium_lake=2500000,
+			premium_park=1500000,
+			premium_city=1000000,
+			corner_premium=0,
+			parking_slot_rate=500000,
+			phase_escalation_after_percent_sold=30,
+			phase_escalation_percent=5,
+		),
+	]
+
+	price_list = frappe.get_doc(
+		{
+			"doctype": "Unit Price List",
+			"project": project.name,
+			"effective_from": getdate(),
+			"rules": rules,
+		}
+	)
+	price_list.insert(ignore_permissions=True)
+	pricing.transition_list(price_list.name, "Pending Approval")
+	pricing.transition_list(price_list.name, "Active")
+
+	sample_unit = f"{project.name}-TowerA-02-1-YOLO-1BR"
+	if frappe.db.exists("Property Unit", sample_unit) and not frappe.get_all(
+		"Unit Price Quote", filters={"unit": sample_unit}, limit=1
+	):
+		quote = frappe.get_doc(
+			{
+				"doctype": "Unit Price Quote",
+				"unit": sample_unit,
+				"discount_amount": 500000,
+				"discount_reason": "Early-bird launch offer",
+				"valid_till": add_months(getdate(), 1),
+			}
+		)
+		quote.insert(ignore_permissions=True)
+		pricing.transition_quote(quote.name, "Approved")
 
 
 def _create_buyer_portal_demo_data(project):
