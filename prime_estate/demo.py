@@ -74,6 +74,7 @@ def setup():
 	_create_pricing_demo_data(apartment)
 	_create_buyer_portal_demo_data(apartment)
 	_create_sales_pipeline_demo_data(apartment)
+	_create_lead_source_demo_data()
 	_create_invoicing_demo_data()
 	reminders.send_due_reminders()
 
@@ -732,6 +733,38 @@ def _create_sales_pipeline_demo_data(project):
 			),
 			progress_to="KYC Pending",
 		)
+
+
+def _create_lead_source_demo_data():
+	"""Phase 2f: a handful of Lead Source Mapping rows, and lead_source set
+	on the Ruwan Jayasuriya Site Visit above so the "pick a source, Hosted
+	By fills in" behaviour (public/js/site_visit.js) has a real mapping to
+	show, not just an empty list. Idempotent -- safe to rerun demo.py.
+	"""
+	for source, notes in (
+		("Facebook Ads", "Paid social campaigns for the apartment project."),
+		("Property Portal", "ikman.lk / lamudi.lk listings."),
+		("Walk-in", "Visited the site office without a prior enquiry."),
+		("Referral", "Referred in by an existing buyer."),
+	):
+		if frappe.db.exists("Lead Source Mapping", source):
+			continue
+		frappe.get_doc(
+			{
+				"doctype": "Lead Source Mapping",
+				"lead_source": source,
+				"default_agent": "Administrator",
+				"notes": notes,
+			}
+		).insert(ignore_permissions=True)
+
+	frappe.db.set_value(
+		"Site Visit",
+		{"prospect_name": "Demo Prospect - Ruwan Jayasuriya"},
+		"lead_source",
+		"Property Portal",
+		update_modified=False,
+	)
 
 
 def _create_invoicing_demo_data():

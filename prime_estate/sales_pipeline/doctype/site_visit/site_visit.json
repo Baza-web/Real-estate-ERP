@@ -15,6 +15,7 @@
   "project",
   "unit",
   "channel_partner",
+  "lead_source",
   "sb_schedule",
   "scheduled_on",
   "hosted_by",
@@ -80,6 +81,15 @@
    "in_standard_filter": 1,
    "label": "Channel Partner",
    "options": "Channel Partner"
+  },
+  {
+   "description": "Which marketing channel this lead came from. Picking one looks up Lead Source Mapping and fills Hosted By with its default agent -- still just a suggestion, reassign freely.",
+   "fieldname": "lead_source",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Lead Source",
+   "options": "Lead Source Mapping"
   },
   {
    "fieldname": "sb_schedule",

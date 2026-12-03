@@ -68,6 +68,7 @@ doctype_js = {
 	"Payment Plan Template": "public/js/payment_plan_template.js",
 	"Unit Booking": "public/js/unit_booking.js",
 	"Sale Contract": "public/js/sale_contract.js",
+	"Site Visit": "public/js/site_visit.js",
 }
 
 # Svg Icons
