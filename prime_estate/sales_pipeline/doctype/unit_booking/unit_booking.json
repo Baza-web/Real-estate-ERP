@@ -1,0 +1,219 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "unit",
+  "project",
+  "customer",
+  "cb_basics",
+  "channel_partner",
+  "payment_plan_template",
+  "status",
+  "booking_date",
+  "sb_kyc",
+  "kyc_full_name",
+  "kyc_nic_or_passport",
+  "cb_kyc",
+  "kyc_address",
+  "kyc_document",
+  "kyc_verified",
+  "sb_fee",
+  "booking_fee_amount",
+  "mode_of_payment",
+  "cb_fee",
+  "booking_fee_payment_entry",
+  "sb_internal",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "UB-.YYYY.-"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Unit",
+   "options": "Property Unit",
+   "reqd": 1
+  },
+  {
+   "description": "Denormalized from unit.project for filtering/reporting -- kept in sync by Unit Booking.validate().",
+   "fetch_from": "unit.project",
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "channel_partner",
+   "fieldtype": "Link",
+   "label": "Channel Partner",
+   "options": "Channel Partner"
+  },
+  {
+   "description": "Which plan the buyer intends to pay on -- the Sale Contract (a later phase) is what actually commits to it.",
+   "fieldname": "payment_plan_template",
+   "fieldtype": "Link",
+   "label": "Payment Plan Template",
+   "options": "Payment Plan Template"
+  },
+  {
+   "default": "Draft",
+   "description": "Only ever changed via services.booking.* -- never edited directly.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nKYC Pending\nBooked\nCancelled",
+   "read_only": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "booking_date",
+   "fieldtype": "Date",
+   "label": "Booking Date"
+  },
+  {
+   "fieldname": "sb_kyc",
+   "fieldtype": "Section Break",
+   "label": "KYC"
+  },
+  {
+   "fieldname": "kyc_full_name",
+   "fieldtype": "Data",
+   "label": "Full Name (as per ID)"
+  },
+  {
+   "fieldname": "kyc_nic_or_passport",
+   "fieldtype": "Data",
+   "label": "NIC / Passport No"
+  },
+  {
+   "fieldname": "cb_kyc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "kyc_address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "kyc_document",
+   "fieldtype": "Attach",
+   "label": "KYC Document"
+  },
+  {
+   "default": "0",
+   "description": "Set only by services.booking.submit_for_kyc() once the fields above are all filled.",
+   "fieldname": "kyc_verified",
+   "fieldtype": "Check",
+   "label": "KYC Verified",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_fee",
+   "fieldtype": "Section Break",
+   "label": "Booking Fee"
+  },
+  {
+   "fieldname": "booking_fee_amount",
+   "fieldtype": "Currency",
+   "label": "Booking Fee Amount",
+   "options": "LKR",
+   "reqd": 1
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "cb_fee",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Set only by services.booking.record_booking_fee() -- the advance Payment Entry for the fee above.",
+   "fieldname": "booking_fee_payment_entry",
+   "fieldtype": "Link",
+   "label": "Booking Fee Payment Entry",
+   "options": "Payment Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_internal",
+   "fieldtype": "Section Break",
+   "label": "Internal"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Internal Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Unit Booking",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

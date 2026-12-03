@@ -1,0 +1,172 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "sb_prospect",
+  "prospect_name",
+  "phone",
+  "email",
+  "cb_prospect",
+  "project",
+  "unit",
+  "channel_partner",
+  "sb_schedule",
+  "scheduled_on",
+  "hosted_by",
+  "cb_schedule",
+  "status",
+  "interested_in_booking",
+  "sb_feedback",
+  "feedback"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "SV-.YYYY.-"
+  },
+  {
+   "fieldname": "sb_prospect",
+   "fieldtype": "Section Break",
+   "label": "Prospect"
+  },
+  {
+   "fieldname": "prospect_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Prospect Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "cb_prospect",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project",
+   "reqd": 1
+  },
+  {
+   "description": "Optional -- a visit can be about a project generally, not one specific unit.",
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "label": "Unit of Interest",
+   "options": "Property Unit"
+  },
+  {
+   "fieldname": "channel_partner",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Channel Partner",
+   "options": "Channel Partner"
+  },
+  {
+   "fieldname": "sb_schedule",
+   "fieldtype": "Section Break",
+   "label": "Schedule"
+  },
+  {
+   "fieldname": "scheduled_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Scheduled On",
+   "reqd": 1
+  },
+  {
+   "default": "__user",
+   "fieldname": "hosted_by",
+   "fieldtype": "Link",
+   "label": "Hosted By",
+   "options": "User"
+  },
+  {
+   "fieldname": "cb_schedule",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Scheduled",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Scheduled\nCompleted\nNo-show\nCancelled"
+  },
+  {
+   "default": "0",
+   "fieldname": "interested_in_booking",
+   "fieldtype": "Check",
+   "label": "Interested in Booking"
+  },
+  {
+   "fieldname": "sb_feedback",
+   "fieldtype": "Section Break",
+   "label": "Feedback"
+  },
+  {
+   "fieldname": "feedback",
+   "fieldtype": "Text",
+   "label": "Feedback"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Site Visit",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

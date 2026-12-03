@@ -65,6 +65,8 @@ doctype_js = {
 	"Unit Price List": "public/js/unit_price_list.js",
 	"Unit Price Quote": "public/js/unit_price_quote.js",
 	"Development Project": "public/js/development_project.js",
+	"Payment Plan Template": "public/js/payment_plan_template.js",
+	"Unit Booking": "public/js/unit_booking.js",
 }
 
 # Svg Icons

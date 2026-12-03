@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:template_name",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "template_name",
+  "plan_type",
+  "cb_identity",
+  "active",
+  "description",
+  "sb_generated",
+  "down_payment_percent",
+  "cb_generated",
+  "tenure_months",
+  "sb_schedule",
+  "payment_terms_template"
+ ],
+ "fields": [
+  {
+   "fieldname": "template_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Template Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "plan_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Plan Type",
+   "options": "Down-payment + Monthly\nDate-based\nConstruction-milestone-linked\n1% Monthly Interest-free\nCustom",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_identity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Active"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:in_list([\"Down-payment + Monthly\", \"1% Monthly Interest-free\"], doc.plan_type)",
+   "description": "Fill these and use the \"Generate Schedule\" button to (re)build the Payment Terms Template below -- equal monthly instalments with a rounding correction on the last row, so they always sum to exactly 100%.",
+   "fieldname": "sb_generated",
+   "fieldtype": "Section Break",
+   "label": "Auto-generate (Down-payment + Monthly / 1% Monthly Interest-free only)"
+  },
+  {
+   "depends_on": "eval:in_list([\"Down-payment + Monthly\", \"1% Monthly Interest-free\"], doc.plan_type)",
+   "fieldname": "down_payment_percent",
+   "fieldtype": "Percent",
+   "label": "Down Payment Percent"
+  },
+  {
+   "fieldname": "cb_generated",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:in_list([\"Down-payment + Monthly\", \"1% Monthly Interest-free\"], doc.plan_type)",
+   "description": "Down-payment + Monthly: the remaining balance is split evenly across this many months. 1% Monthly Interest-free: this many months are charged at exactly 1% each; any balance left over is due on handover.",
+   "fieldname": "tenure_months",
+   "fieldtype": "Int",
+   "label": "Tenure (Months)"
+  },
+  {
+   "fieldname": "sb_schedule",
+   "fieldtype": "Section Break",
+   "label": "Schedule"
+  },
+  {
+   "description": "The actual schedule used by Sales Orders/Sale Contracts. Generated automatically for Down-payment + Monthly / 1% Monthly Interest-free plans -- for Date-based, Construction-milestone-linked and Custom plans, link an existing Payment Terms Template built the normal ERPNext way (Construction-milestone-linked schedules wait on Construction Milestone, which lands in a later phase, so these are built/maintained by hand for now).",
+   "fieldname": "payment_terms_template",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Payment Terms Template",
+   "options": "Payment Terms Template"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Payment Plan Template",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Sales User"
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -26,11 +26,12 @@ import io
 import random
 
 import frappe
-from frappe.utils import add_months, getdate
+from frappe.utils import add_months, add_to_date, getdate, now_datetime
 from frappe.utils.file_manager import save_file
 from PIL import Image
 
-from prime_estate.services import portal, pricing
+from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
+from prime_estate.services import booking, portal, pricing
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -72,6 +73,7 @@ def setup():
 
 	_create_pricing_demo_data(apartment)
 	_create_buyer_portal_demo_data(apartment)
+	_create_sales_pipeline_demo_data(apartment)
 
 	for project in (apartment, land, housing):
 		_create_gallery_items(project)
@@ -635,6 +637,205 @@ def _create_buyer_portal_demo_data(project):
 		so.submit()
 
 	portal.grant_portal_access(so.name)
+
+
+def _create_sales_pipeline_demo_data(project):
+	"""Phase 2b's sales pipeline scaffolding: Channel Partner, Payment Plan
+	Template, Site Visit, Unit Booking. Runs against the apartment project's
+	own demo units -- a fresh Available one for each booking, left alone by
+	_create_buyer_portal_demo_data's unit/customer above.
+	"""
+	agent = _ensure_channel_partner(
+		"Shanika Fernando",
+		partner_type="Individual Agent",
+		phone="+94 77 222 3344",
+		email="shanika.agent.demo@example.com",
+		commission_type="Percentage",
+		commission_rate=1.5,
+	)
+	agency = _ensure_channel_partner(
+		"Horizon Realty Partners",
+		partner_type="Agency",
+		agency_name="Horizon Realty Partners (Pvt) Ltd",
+		phone="+94 11 234 5678",
+		email="info.horizon.demo@example.com",
+		commission_type="Percentage",
+		commission_rate=2.0,
+	)
+
+	down_payment_plan = _ensure_generated_payment_plan(
+		"Standard 20% Down, 24 Months",
+		plan_type="Down-payment + Monthly",
+		down_payment_percent=20,
+		tenure_months=24,
+		description="20% on signing, the balance spread evenly over 24 months.",
+	)
+	interest_free_plan = _ensure_generated_payment_plan(
+		"1% Monthly Interest-free (36mo)",
+		plan_type="1% Monthly Interest-free",
+		down_payment_percent=10,
+		tenure_months=36,
+		description="10% on signing, 1% of the price every month for 36 months, balance on handover.",
+	)
+	_ensure_custom_payment_plan("Full Payment on Signing")
+
+	visitor_name = "Demo Prospect - Ruwan Jayasuriya"
+	if not frappe.db.exists("Site Visit", {"prospect_name": visitor_name, "project": project.name}):
+		frappe.get_doc(
+			{
+				"doctype": "Site Visit",
+				"prospect_name": visitor_name,
+				"phone": "+94 71 555 1122",
+				"email": "ruwan.prospect.demo@example.com",
+				"project": project.name,
+				"channel_partner": agent.name,
+				"scheduled_on": add_to_date(now_datetime(), days=-5),
+				"status": "Completed",
+				"interested_in_booking": 1,
+				"feedback": "Liked the 2BR corner units on the upper floors. Asked for a payment plan comparison.",
+			}
+		).insert(ignore_permissions=True)
+
+	units = frappe.get_all(
+		"Property Unit",
+		filters={"project": project.name, "status": "Available"},
+		order_by="name",
+		pluck="name",
+		limit_page_length=2,
+	)
+	if len(units) >= 1:
+		_ensure_unit_booking(
+			units[0],
+			customer_name="Demo Buyer - Kasun Silva",
+			channel_partner=agency.name,
+			payment_plan_template=down_payment_plan.name,
+			booking_fee_amount=500000,
+			kyc=dict(
+				full_name="Kasun Silva", nic_or_passport="912345678V", address="45 Galle Road, Colombo 03"
+			),
+			progress_to="Booked",
+		)
+	if len(units) >= 2:
+		_ensure_unit_booking(
+			units[1],
+			customer_name="Demo Buyer - Tharushi Wickramasinghe",
+			channel_partner=agent.name,
+			payment_plan_template=interest_free_plan.name,
+			booking_fee_amount=350000,
+			kyc=dict(
+				full_name="Tharushi Wickramasinghe",
+				nic_or_passport="965432109V",
+				address="12 Flower Road, Colombo 07",
+			),
+			progress_to="KYC Pending",
+		)
+
+
+def _ensure_channel_partner(partner_name, **fields):
+	if frappe.db.exists("Channel Partner", partner_name):
+		return frappe.get_doc("Channel Partner", partner_name)
+	doc = frappe.new_doc("Channel Partner")
+	doc.partner_name = partner_name
+	doc.update(fields)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+def _ensure_generated_payment_plan(
+	template_name, *, plan_type, down_payment_percent, tenure_months, description
+):
+	if frappe.db.exists("Payment Plan Template", template_name):
+		return frappe.get_doc("Payment Plan Template", template_name)
+	doc = frappe.new_doc("Payment Plan Template")
+	doc.template_name = template_name
+	doc.plan_type = plan_type
+	doc.down_payment_percent = down_payment_percent
+	doc.tenure_months = tenure_months
+	doc.description = description
+	doc.insert(ignore_permissions=True)
+	payment_plan_template.generate_schedule(doc.name)
+	doc.reload()
+	return doc
+
+
+def _ensure_custom_payment_plan(template_name):
+	if frappe.db.exists("Payment Plan Template", template_name):
+		return frappe.get_doc("Payment Plan Template", template_name)
+	if not frappe.db.exists("Payment Terms Template", template_name):
+		terms = frappe.new_doc("Payment Terms Template")
+		terms.template_name = template_name
+		terms.append(
+			"terms",
+			{
+				"description": "Full payment",
+				"invoice_portion": 100,
+				"due_date_based_on": "Day(s) after invoice date",
+				"credit_days": 0,
+			},
+		)
+		terms.insert(ignore_permissions=True)
+	doc = frappe.new_doc("Payment Plan Template")
+	doc.template_name = template_name
+	doc.plan_type = "Custom"
+	doc.payment_terms_template = template_name
+	doc.description = "Paid in full on signing -- no instalments."
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
+def _ensure_unit_booking(
+	unit, *, customer_name, channel_partner, payment_plan_template, booking_fee_amount, kyc, progress_to
+):
+	existing = frappe.get_all(
+		"Unit Booking", filters={"unit": unit, "status": ["!=", "Cancelled"]}, limit=1, pluck="name"
+	)
+	if existing:
+		return frappe.get_doc("Unit Booking", existing[0])
+
+	if frappe.db.exists("Customer", customer_name):
+		customer = customer_name
+	else:
+		customer_doc = frappe.new_doc("Customer")
+		customer_doc.customer_name = customer_name
+		customer_doc.customer_type = "Individual"
+		customer_doc.customer_group = "Individual"
+		customer_doc.territory = "Sri Lanka"
+		customer_doc.insert(ignore_permissions=True)
+		customer = customer_doc.name
+
+	doc = frappe.new_doc("Unit Booking")
+	doc.unit = unit
+	doc.customer = customer
+	doc.channel_partner = channel_partner
+	doc.payment_plan_template = payment_plan_template
+	doc.booking_fee_amount = booking_fee_amount
+	doc.kyc_full_name = kyc["full_name"]
+	doc.kyc_nic_or_passport = kyc["nic_or_passport"]
+	doc.kyc_address = kyc["address"]
+	doc.insert(ignore_permissions=True)
+
+	# A distinct shade per booking, not a fixed one -- save_file() dedupes by
+	# content hash, and a fixed color would make every booking's "own" KYC
+	# file actually resolve to whichever booking's File record was created
+	# first.
+	shade = 200 + sum(doc.name.encode()) % 56
+	file_doc = save_file(
+		f"{doc.name}-kyc.jpg",
+		_placeholder_jpeg_bytes((shade, shade, shade)),
+		"Unit Booking",
+		doc.name,
+		is_private=1,
+	)
+	doc.db_set("kyc_document", file_doc.file_url, update_modified=False)
+
+	if progress_to in ("KYC Pending", "Booked"):
+		booking.submit_for_kyc(doc.name)
+		booking.record_booking_fee(doc.name, mode_of_payment="Cash")
+	if progress_to == "Booked":
+		booking.confirm_booking(doc.name)
+
+	doc.reload()
+	return doc
 
 
 def _create_land_products_and_units(project):
