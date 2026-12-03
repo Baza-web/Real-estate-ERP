@@ -31,7 +31,7 @@ from frappe.utils.file_manager import save_file
 from PIL import Image
 
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
-from prime_estate.services import booking, invoicing, portal, pricing
+from prime_estate.services import booking, invoicing, portal, pricing, reminders
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -75,6 +75,7 @@ def setup():
 	_create_buyer_portal_demo_data(apartment)
 	_create_sales_pipeline_demo_data(apartment)
 	_create_invoicing_demo_data()
+	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
 		_create_gallery_items(project)

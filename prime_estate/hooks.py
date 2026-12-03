@@ -281,6 +281,10 @@ scheduler_events = {
 		# skipped (Construction Milestone is Phase 5), not silently dropped --
 		# see services/invoicing.py's own docstring.
 		"prime_estate.services.invoicing.generate_due_invoices",
+		# Phase 2e (4.4.5): T-7/T-1/Due/T+7/T+30 payment reminders. Email and
+		# in-app only this phase -- see services/reminders.py's own docstring
+		# for why WhatsApp/SMS aren't attempted yet.
+		"prime_estate.services.reminders.send_due_reminders",
 	],
 }
 
