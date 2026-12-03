@@ -112,7 +112,25 @@ website_route_rules = [
 # Company, shipped as a fixture rather than a patch so every site that
 # installs this app gets it on migrate, the same as any other fixture.
 fixtures = [
-	{"doctype": "Custom Field", "filters": [["dt", "=", "Company"], ["fieldname", "=", "company_type"]]},
+	# A single "Custom Field" fixture entry, not one per doctype/field: bench
+	# export-fixtures writes the whole custom_field.json fresh from whichever
+	# entry it processes last, so two entries both named "Custom Field" would
+	# silently clobber each other's export instead of merging.
+	{
+		"doctype": "Custom Field",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Company-company_type",
+					"Company-contract_liability_account",
+					"Company-invoice_lead_days",
+					"Sales Invoice-sale_contract",
+				],
+			],
+		],
+	},
 ]
 
 # NOTE: Sales Order.property_unit (used by services.portal, below) is NOT a
@@ -211,9 +229,21 @@ fixtures = [
 # would double-sell a Property Unit already committed on another
 # non-cancelled order. Doesn't touch Property Unit.status -- that stays
 # governed exclusively by services.unit_status.transition().
+#
+# Phase 2d: keep Sale Contract Payment Schedule.paid_amount/outstanding in
+# sync with whatever a Payment Entry actually reconciled (ours or a manual
+# one), and free a schedule row for re-invoicing if its Sales Invoice is
+# ever cancelled directly.
 doc_events = {
 	"Sales Order": {
 		"validate": "prime_estate.services.portal.validate_sales_order",
+	},
+	"Payment Entry": {
+		"on_submit": "prime_estate.services.invoicing.sync_payment_entry_references",
+		"on_cancel": "prime_estate.services.invoicing.sync_payment_entry_references",
+	},
+	"Sales Invoice": {
+		"on_cancel": "prime_estate.services.invoicing.clear_schedule_row_on_invoice_cancel",
 	},
 }
 
@@ -245,6 +275,13 @@ scheduler_events = {
 			"prime_estate.services.unit_status.expire_holds",
 		],
 	},
+	"daily": [
+		# Phase 2d (4.4.2): raise Sales Invoices for Sale Contract Payment
+		# Schedule rows coming due. Construction-milestone-linked plans are
+		# skipped (Construction Milestone is Phase 5), not silently dropped --
+		# see services/invoicing.py's own docstring.
+		"prime_estate.services.invoicing.generate_due_invoices",
+	],
 }
 
 # Testing

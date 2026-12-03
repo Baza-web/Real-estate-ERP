@@ -26,12 +26,12 @@ import io
 import random
 
 import frappe
-from frappe.utils import add_months, add_to_date, getdate, now_datetime
+from frappe.utils import add_months, add_to_date, flt, getdate, now_datetime
 from frappe.utils.file_manager import save_file
 from PIL import Image
 
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
-from prime_estate.services import booking, portal, pricing
+from prime_estate.services import booking, invoicing, portal, pricing
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -74,6 +74,7 @@ def setup():
 	_create_pricing_demo_data(apartment)
 	_create_buyer_portal_demo_data(apartment)
 	_create_sales_pipeline_demo_data(apartment)
+	_create_invoicing_demo_data()
 
 	for project in (apartment, land, housing):
 		_create_gallery_items(project)
@@ -730,6 +731,35 @@ def _create_sales_pipeline_demo_data(project):
 			),
 			progress_to="KYC Pending",
 		)
+
+
+def _create_invoicing_demo_data():
+	"""Phase 2d: exercises generate_due_invoices()/record_payment() against
+	the Kasun Silva Sale Contract above -- its down-payment row is due on
+	contract_date (today), so it's immediately eligible. Gives /my-units and
+	/orders/<name> a real invoiced + partially-paid row to show, not just an
+	un-invoiced schedule. Idempotent -- safe to rerun demo.py.
+	"""
+	invoicing.generate_due_invoices()
+
+	contract_name = frappe.db.get_value(
+		"Sale Contract", {"customer": "Demo Buyer - Kasun Silva", "docstatus": 1}, "name"
+	)
+	if not contract_name:
+		return
+
+	invoiced_rows = frappe.get_all(
+		"Sale Contract Payment Schedule",
+		filters={"parent": contract_name, "parenttype": "Sale Contract", "sales_invoice": ["is", "set"]},
+		fields=["payment_amount", "paid_amount"],
+	)
+	if not invoiced_rows:
+		return
+	if any(flt(row.paid_amount) for row in invoiced_rows):
+		return  # Already paid on an earlier run.
+
+	down_payment = flt(invoiced_rows[0].payment_amount)
+	invoicing.record_payment(contract_name, round(down_payment * 0.4, 2), mode_of_payment="Cash")
 
 
 def _ensure_channel_partner(partner_name, **fields):

@@ -9,6 +9,7 @@
   "due_date",
   "invoice_portion",
   "payment_amount",
+  "sales_invoice",
   "paid_amount",
   "outstanding"
  ],
@@ -41,7 +42,16 @@
    "options": "LKR"
   },
   {
-   "description": "Updated once Phase 2d starts invoicing against this row -- not touched by generate_schedule().",
+   "description": "Set by services.invoicing.generate_due_invoices() once this row has been billed. Cleared again if that Sales Invoice is ever cancelled directly.",
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sales Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "description": "Kept in sync with its Sales Invoice's outstanding_amount by services.invoicing's Payment Entry hooks -- not touched by generate_schedule().",
    "fieldname": "paid_amount",
    "fieldtype": "Currency",
    "label": "Paid",
