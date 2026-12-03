@@ -5,11 +5,12 @@ import { PointerLockControls } from "three/examples/jsm/controls/PointerLockCont
 /*
  * Reality Flow Unit Explorer -- Phase 0.
  *
- * Everything drawn here is procedurally generated, stylised geometry (box
- * towers, flat plots, box-and-furniture room layouts) driven by real
- * catalogue data (status, price, area) fetched from the public API. There
- * are no real architect models or floor plans yet -- see docs/PHASE0_PLAN.md.
- * Phase 3 replaces the geometry wholesale; this file's job is to prove the
+ * Everything drawn here is procedurally generated, stylised geometry
+ * (window-and-balcony towers, pitched-roof houses, flat subdivided land
+ * plots, box-and-furniture room layouts) driven by real catalogue data
+ * (status, price, area) fetched from the public API. There are no real
+ * architect models or floor plans yet -- see docs/PHASE0_PLAN.md. Phase 3
+ * replaces the geometry wholesale; this file's job is to prove the
  * interaction model (lighting, click-to-inspect, walk mode, fallback) works.
  */
 
@@ -38,6 +39,49 @@ const STATUS_COLORS = {
 //: on the masterplan/tower view -- the explorer doesn't need to distinguish
 //: Agreement Signed from Registered from Handed Over at a glance.
 const SOLD_LIKE_STATUSES = new Set(["Agreement Signed", "Registered", "Handed Over"]);
+
+//: Project types rendered as standalone houses (box body + pitched roof) on
+//: the masterplan, rather than flat subdivided land plots.
+const HOUSE_LIKE_PROJECT_TYPES = new Set(["Housing", "Villa"]);
+
+// Fixed, never status-driven -- these are structural/decorative tones so
+// they never compete with the one color signal that matters (unit status).
+const ROOF_COLOR = 0x6b4a3a;
+const DOOR_COLOR = 0x2b1f17;
+const WINDOW_COLOR = 0x9fd2ff;
+const LAWN_COLOR = 0x2f3a28;
+const BALCONY_COLOR = 0x3a3a3f;
+const PARAPET_COLOR = 0x2d2d31;
+
+// Keyed by unit count per floor -- the facade is drawn neutral (white +
+// dark window squares) so the existing per-floor MeshStandardMaterial.color
+// tint (the actual status signal) keeps working untouched: texture * color,
+// same as any other textured material.
+const facadeTextureCache = new Map();
+function facadeTexture(unitCount) {
+	if (facadeTextureCache.has(unitCount)) return facadeTextureCache.get(unitCount);
+
+	const canvas = document.createElement("canvas");
+	canvas.width = 128;
+	canvas.height = 64;
+	const ctx = canvas.getContext("2d");
+	ctx.fillStyle = "#ffffff";
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+	const cols = Math.max(unitCount * 2, 4);
+	const gap = canvas.width / cols;
+	const winW = gap * 0.55;
+	const winH = canvas.height * 0.42;
+	ctx.fillStyle = "rgba(10, 14, 22, 0.62)";
+	for (let i = 0; i < cols; i++) {
+		ctx.fillRect(i * gap + gap * 0.22, canvas.height * 0.22, winW, winH);
+	}
+
+	const texture = new THREE.CanvasTexture(canvas);
+	texture.colorSpace = THREE.SRGBColorSpace;
+	facadeTextureCache.set(unitCount, texture);
+	return texture;
+}
 
 const LIGHTING_PRESETS = {
 	day: { sky: 0x9fd2ff, ambient: 0xffffff, ambientIntensity: 0.9, sun: 0xffffff, sunIntensity: 1.1, fog: 0x9fd2ff },
@@ -87,6 +131,8 @@ class Explorer {
 		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
+		this.renderer.shadowMap.enabled = true;
+		this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 		this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
 		this.orbit.target.set(0, 5, 0);
@@ -100,13 +146,27 @@ class Explorer {
 		this.ambient = new THREE.AmbientLight(0xffffff, 1);
 		this.sun = new THREE.DirectionalLight(0xffffff, 1);
 		this.sun.position.set(60, 100, 40);
-		this.scene.add(this.ambient, this.sun);
+		this.sun.castShadow = true;
+		this.sun.shadow.mapSize.set(2048, 2048);
+		this.sun.shadow.bias = -0.0005;
+		// A fixed frustum tied to the ground plane's half-size, not fitted to
+		// the built scene -- the masterplan spreads towers and plots far
+		// apart, so fitting tightly to both would blow the frustum out anyway.
+		this.sun.shadow.camera.left = -200;
+		this.sun.shadow.camera.right = 200;
+		this.sun.shadow.camera.top = 200;
+		this.sun.shadow.camera.bottom = -200;
+		this.sun.shadow.camera.near = 10;
+		this.sun.shadow.camera.far = 400;
+		this.sun.shadow.camera.updateProjectionMatrix();
+		this.scene.add(this.ambient, this.sun, this.sun.target);
 
 		this.ground = new THREE.Mesh(
 			new THREE.PlaneGeometry(400, 400),
 			new THREE.MeshStandardMaterial({ color: 0x1c1c22 })
 		);
 		this.ground.rotation.x = -Math.PI / 2;
+		this.ground.receiveShadow = true;
 		this.scene.add(this.ground);
 
 		this.raycaster = new THREE.Raycaster();
@@ -171,7 +231,8 @@ class Explorer {
 			const mesh = this.plotMeshes.find((m) => m.userData.unit.unit_code === plot.unit_code);
 			if (!mesh) return;
 			mesh.userData.unit = plot;
-			mesh.material.color.set(STATUS_COLORS[plot.status] || 0x888888);
+			const color = STATUS_COLORS[plot.status] || 0x888888;
+			(mesh.userData.statusMaterials || []).forEach((mat) => mat.color.set(color));
 		});
 
 		if (this.openUnitCode) {
@@ -231,16 +292,20 @@ class Explorer {
 			const towerX = towerIndex * TOWER_GAP - ((this.data.towers.length - 1) * TOWER_GAP) / 2;
 			const group = new THREE.Group();
 			group.userData = { kind: "tower", building_label: tower.building_label };
+			const floorCount = tower.floors.length;
 
-			tower.floors.forEach((floor) => {
+			tower.floors.forEach((floor, floorIndex) => {
 				const unitCount = Math.max(floor.units.length, 1);
 				const width = unitCount * UNIT_SIZE;
+				const depth = UNIT_SIZE * 1.4;
 				const color = statusColor(floor.units.map((u) => u.status));
 				const floorMesh = new THREE.Mesh(
-					new THREE.BoxGeometry(width, FLOOR_HEIGHT * 0.92, UNIT_SIZE * 1.4),
-					new THREE.MeshStandardMaterial({ color, metalness: 0.1, roughness: 0.7 })
+					new THREE.BoxGeometry(width, FLOOR_HEIGHT * 0.92, depth),
+					new THREE.MeshStandardMaterial({ map: facadeTexture(unitCount), color, metalness: 0.1, roughness: 0.75 })
 				);
 				floorMesh.position.set(towerX, floor.floor_no * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, 0);
+				floorMesh.castShadow = true;
+				floorMesh.receiveShadow = true;
 				floorMesh.userData = {
 					kind: "floor",
 					building_label: tower.building_label,
@@ -248,6 +313,30 @@ class Explorer {
 					units: floor.units,
 					baseY: floorMesh.position.y,
 				};
+
+				// A thin cantilevered ledge at the front of each floor reads as
+				// a balcony line. Fixed tone -- see HOUSE_LIKE_PROJECT_TYPES
+				// comment above on why decoration never carries status color.
+				const balcony = new THREE.Mesh(
+					new THREE.BoxGeometry(width * 0.98, FLOOR_HEIGHT * 0.06, depth + 0.6),
+					new THREE.MeshStandardMaterial({ color: BALCONY_COLOR, metalness: 0.3, roughness: 0.5 })
+				);
+				balcony.position.set(0, -FLOOR_HEIGHT * 0.42, 0.3);
+				balcony.castShadow = true;
+				floorMesh.add(balcony);
+
+				if (floorIndex === floorCount - 1) {
+					// Parapet cap on the roof floor so the tower doesn't just
+					// stop dead at the last storey.
+					const parapet = new THREE.Mesh(
+						new THREE.BoxGeometry(width * 1.02, FLOOR_HEIGHT * 0.18, depth * 1.02),
+						new THREE.MeshStandardMaterial({ color: PARAPET_COLOR, roughness: 0.8 })
+					);
+					parapet.position.y = FLOOR_HEIGHT * 0.55;
+					parapet.castShadow = true;
+					floorMesh.add(parapet);
+				}
+
 				group.add(floorMesh);
 				this.floorGroups.push(floorMesh);
 			});
@@ -258,20 +347,117 @@ class Explorer {
 
 	buildPlots() {
 		const plots = this.data.masterplan.plots || [];
+		const isHouseLike = HOUSE_LIKE_PROJECT_TYPES.has(this.data.project.project_type);
 		const cols = Math.ceil(Math.sqrt(plots.length || 1));
+		const size = 10;
+
 		plots.forEach((plot, i) => {
 			const col = i % cols;
 			const row = Math.floor(i / cols);
-			const size = 10;
-			const mesh = new THREE.Mesh(
-				new THREE.BoxGeometry(size * 0.9, 0.4, size * 0.9),
-				new THREE.MeshStandardMaterial({ color: STATUS_COLORS[plot.status] || 0x888888 })
-			);
-			mesh.position.set((col - cols / 2) * size + 120, 0.2, row * size);
-			mesh.userData = { kind: "plot", unit: plot };
+			const color = STATUS_COLORS[plot.status] || 0x888888;
+			const mesh = isHouseLike ? this.buildHouse(color, size) : this.buildLandPlot(color, size);
+			mesh.position.set((col - cols / 2) * size + 120, 0, row * size);
+			mesh.userData.kind = "plot";
+			mesh.userData.unit = plot;
 			this.scene.add(mesh);
 			this.plotMeshes.push(mesh);
 		});
+	}
+
+	buildHouse(statusColorHex, size) {
+		const bodyWidth = size * 0.62;
+		const bodyDepth = size * 0.5;
+		const bodyHeight = 2.6;
+		const group = new THREE.Group();
+
+		const pad = new THREE.Mesh(
+			new THREE.BoxGeometry(size * 0.92, 0.3, size * 0.92),
+			new THREE.MeshStandardMaterial({ color: LAWN_COLOR, roughness: 0.95 })
+		);
+		pad.position.y = 0.15;
+		pad.receiveShadow = true;
+		group.add(pad);
+
+		const bodyY = 0.3 + bodyHeight / 2;
+		const body = new THREE.Mesh(
+			new THREE.BoxGeometry(bodyWidth, bodyHeight, bodyDepth),
+			new THREE.MeshStandardMaterial({ color: statusColorHex, roughness: 0.75 })
+		);
+		body.position.y = bodyY;
+		body.castShadow = true;
+		body.receiveShadow = true;
+		group.add(body);
+
+		// A 4-sided cone is a square pyramid -- rotate 45deg so its edges
+		// land on the body box's edges instead of on its corners.
+		const roofHeight = bodyHeight * 0.55;
+		const roof = new THREE.Mesh(
+			new THREE.ConeGeometry(Math.max(bodyWidth, bodyDepth) * 0.78, roofHeight, 4),
+			new THREE.MeshStandardMaterial({ color: ROOF_COLOR, roughness: 0.85 })
+		);
+		roof.rotation.y = Math.PI / 4;
+		roof.position.y = bodyY + bodyHeight / 2 + roofHeight / 2;
+		roof.castShadow = true;
+		group.add(roof);
+
+		const door = new THREE.Mesh(
+			new THREE.PlaneGeometry(bodyWidth * 0.18, bodyHeight * 0.55),
+			new THREE.MeshStandardMaterial({ color: DOOR_COLOR, roughness: 0.6 })
+		);
+		door.position.set(0, bodyY - bodyHeight * 0.18, bodyDepth / 2 + 0.01);
+		group.add(door);
+
+		[-1, 1].forEach((side) => {
+			const windowMesh = new THREE.Mesh(
+				new THREE.PlaneGeometry(bodyWidth * 0.16, bodyHeight * 0.26),
+				new THREE.MeshStandardMaterial({ color: WINDOW_COLOR, roughness: 0.4, metalness: 0.2 })
+			);
+			windowMesh.position.set(side * bodyWidth * 0.3, bodyY + bodyHeight * 0.1, bodyDepth / 2 + 0.01);
+			group.add(windowMesh);
+		});
+
+		group.userData = { statusMaterials: [body.material] };
+		return group;
+	}
+
+	buildLandPlot(statusColorHex, size) {
+		const group = new THREE.Group();
+
+		const pad = new THREE.Mesh(
+			new THREE.BoxGeometry(size * 0.9, 0.3, size * 0.9),
+			new THREE.MeshStandardMaterial({ color: LAWN_COLOR, roughness: 0.95 })
+		);
+		pad.position.y = 0.15;
+		pad.receiveShadow = true;
+		group.add(pad);
+
+		// A plain colored slab reads as "the whole plot is this color", which
+		// is odd for bare land -- a boundary outline + a status flag (like a
+		// surveyor's marker) keeps the ground looking like ground.
+		const outline = new THREE.LineSegments(
+			new THREE.EdgesGeometry(new THREE.BoxGeometry(size * 0.92, 0.32, size * 0.92)),
+			new THREE.LineBasicMaterial({ color: statusColorHex })
+		);
+		outline.position.y = 0.16;
+		group.add(outline);
+
+		const pole = new THREE.Mesh(
+			new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6),
+			new THREE.MeshStandardMaterial({ color: 0x3a3a3f })
+		);
+		pole.position.set(size * 0.32, 1.25, size * 0.32);
+		pole.castShadow = true;
+		group.add(pole);
+
+		const flag = new THREE.Mesh(
+			new THREE.PlaneGeometry(0.9, 0.55),
+			new THREE.MeshStandardMaterial({ color: statusColorHex, side: THREE.DoubleSide })
+		);
+		flag.position.set(size * 0.32 + 0.46, 2.1, size * 0.32);
+		group.add(flag);
+
+		group.userData = { statusMaterials: [outline.material, flag.material] };
+		return group;
 	}
 
 	onClick(event) {
@@ -279,9 +465,14 @@ class Explorer {
 		this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
 		this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 		this.raycaster.setFromCamera(this.pointer, this.camera);
-		const hits = this.raycaster.intersectObjects([...this.floorGroups, ...this.plotMeshes], false);
+		// Recursive: houses/land plots are now Groups of several child meshes
+		// (body, roof, door, flag...), so a hit can land on a child that
+		// carries no userData of its own -- walk up to the ancestor that does.
+		const hits = this.raycaster.intersectObjects([...this.floorGroups, ...this.plotMeshes], true);
 		if (!hits.length) return;
-		const obj = hits[0].object;
+		let obj = hits[0].object;
+		while (obj && !obj.userData.kind) obj = obj.parent;
+		if (!obj) return;
 
 		if (obj.userData.kind === "plot") {
 			this.showUnit(obj.userData.unit);
