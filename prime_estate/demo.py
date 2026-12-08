@@ -23,6 +23,7 @@ there are no real project photos yet (see docs/PHASE0_PLAN.md).
 """
 
 import io
+import json
 import random
 
 import frappe
@@ -237,6 +238,20 @@ def _attach_amenities(project, amenities, count=5):
 	project.save(ignore_permissions=True)
 
 
+def _geolocation(lat, lon):
+	"""A minimal GeoJSON Point, the shape Frappe's Geolocation fieldtype stores -- used here
+	so demo projects have a real map_location for services.sunlight.estimate_sun_exposure().
+	"""
+	return json.dumps(
+		{
+			"type": "FeatureCollection",
+			"features": [
+				{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [lon, lat]}}
+			],
+		}
+	)
+
+
 def _new_project(slug, **kwargs):
 	if frappe.db.exists("Development Project", slug):
 		return frappe.get_doc("Development Project", slug)
@@ -259,6 +274,7 @@ def _create_apartment_project():
 		description_en="<p>YOLO Residencies brings resort-style amenities to everyday living, minutes from central Colombo.</p>",
 		city="Rajagiriya",
 		district="Colombo",
+		map_location=_geolocation(6.9068, 79.8970),
 		why_location="Ten minutes from the Colombo city centre with direct highway access.",
 		land_extent_perches=120,
 		total_buildings=2,
@@ -284,6 +300,7 @@ def _create_land_project():
 		description_en="<p>A fully-fenced plot development with internal roads, drainage and electricity already in.</p>",
 		city="Gampaha",
 		district="Gampaha",
+		map_location=_geolocation(7.0917, 79.9999),
 		why_location="Close to the Colombo-Kandy highway and the Gampaha town centre.",
 		land_extent_perches=600,
 		total_buildings=0,
@@ -308,6 +325,7 @@ def _create_housing_project():
 		description_en="<p>Palm Grove offers Type A and Type B houses on their own plots within a shared, secured layout.</p>",
 		city="Kurunegala",
 		district="Kurunegala",
+		map_location=_geolocation(7.4867, 80.3647),
 		land_extent_perches=400,
 		total_buildings=20,
 		developer="Prime Estate Developments",

@@ -12,7 +12,7 @@ must keep being filtered out).
 import frappe
 from frappe.utils import flt
 
-from prime_estate.services import floorplan, structure
+from prime_estate.services import floorplan, structure, sunlight
 
 
 def public_project(project: str) -> dict:
@@ -89,6 +89,7 @@ def public_unit(unit) -> dict:
 		"mesh_name": doc.mesh_name,
 		"svg_element_id": doc.svg_element_id,
 		"geojson": doc.geojson,
+		"sun_exposure": sunlight.estimate_sun_exposure(doc.project, doc.facing),
 	}
 
 

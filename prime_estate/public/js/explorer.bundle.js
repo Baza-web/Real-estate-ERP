@@ -726,6 +726,7 @@ class Explorer {
 			${unit.facing ? `<div class="row"><span>Facing</span><span>${unit.facing}</span></div>` : ""}
 			${unit.view_tags ? `<div class="row"><span>View</span><span>${unit.view_tags}</span></div>` : ""}
 			${unit.floor_no !== null && unit.floor_no !== undefined ? `<div class="row"><span>Floor</span><span>${unit.floor_no}</span></div>` : ""}
+			${unit.sun_exposure ? `<div class="row" title="${unit.sun_exposure.disclaimer}"><span>Sun Exposure</span><span>${unit.sun_exposure.seasons.equinox.exposure}</span></div>` : ""}
 		`;
 	}
 
