@@ -246,7 +246,7 @@
   {
    "fieldname": "tour_360_url",
    "fieldtype": "Data",
-   "label": "360° Tour URL"
+   "label": "360\u00b0 Tour URL"
   },
   {
    "fieldname": "specifications",
@@ -318,6 +318,14 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive"
   }
  ],
  "sort_field": "modified",

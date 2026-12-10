@@ -300,7 +300,7 @@
    "read_only": 1
   },
   {
-   "description": "Heuristic placeholder suggestions (filename/EXIF based) — NOT a real vision model. Always requires human confirmation below.",
+   "description": "Heuristic placeholder suggestions (filename/EXIF based) \u2014 NOT a real vision model. Always requires human confirmation below.",
    "fieldname": "ai_suggested_tags",
    "fieldtype": "Small Text",
    "label": "AI Suggested Tags",
@@ -377,6 +377,14 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive"
   }
  ],
  "sort_field": "modified",

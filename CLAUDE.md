@@ -1,0 +1,92 @@
+# Working in this repo (Reality Flow / `prime_estate`)
+
+This file is what a fresh Claude Code session should read first — it's the project's
+memory: house style, discipline, and where things stand, so every session builds the same
+way instead of re-deriving conventions from scratch. For *what the product is* and *what's
+shipped*, read `README.md` and `docs/BUILD_PROMPT.md` (the full spec) first; for the
+detailed scope of each phase, read `docs/PHASE{0,1,2,3,4}_PLAN.md`.
+
+## House style (non-negotiable, established since Phase 0)
+
+- **Service functions own every state change.** A DocType's own `.py` controller stays
+  thin; the actual logic lives in `prime_estate/services/<name>.py`, called from the
+  controller or a whitelisted endpoint. Nothing outside a service function ever writes a
+  status/money field directly (e.g. `Property Unit.status` only changes via
+  `services.unit_status.transition()`/`advance_to()`/`release_to_available()` — never
+  `doc.status = "X"; doc.save()` from anywhere else).
+- **Dated config is read through a lookup, never hardcoded.** `services/sri_lanka/rates.py`
+  pattern: a doctype with `effective_from`, a `_latest()` helper picks the active record
+  as-of a date. Applies to tax rates, FX rates, payroll settings, foreign-ownership rules.
+- **Guest-data boundary.** Anything serving unauthenticated/public traffic (the Explorer's
+  `services/explorer.py:public_unit()`, the public website) must build a curated dict by
+  hand — never serialize a full doc. Non-Available units never leak price/holder/cost data
+  to a guest. The buyer portal (`services/portal.py`) has the same rule but for *a buyer's
+  own* data only, never another buyer's.
+- **Frappe's own permission engine does the access-control work.** Link fields to
+  Development Project are left with default `ignore_user_permissions` (unset) specifically
+  so a `User Permission` grant on one project auto-filters every linked doctype (units,
+  contracts, visits, gallery) for that user — don't write manual filtering code where this
+  mechanism already applies. See `services/sales_access.py` (Phase 4a).
+- **Every phase gets a doc, every sub-stage ships independently.** Before building, write
+  `docs/PHASEN_PLAN.md` scoping ordered sub-stages. Each sub-stage is shippable on its own:
+  code → demo data → tests → lint → migrate → `bench execute prime_estate.demo.setup` →
+  run tests → browser-check in an actual page load → commit → push. Don't batch several
+  sub-stages into one untested commit.
+- **Never add a dependency for something a small, well-tested service function can do.**
+  Phase 3g (sunlight) and Phase 4b (FX) both chose a pure-Python/plain-HTTP approach over
+  pulling in a 3D/finance SDK. Reference external projects (House3D, building-sunlight-
+  simulator) for *design ideas only* when their license/runtime makes them unsuitable as an
+  actual dependency — say so explicitly in the module docstring, same as `floorplan.py` and
+  `sunlight.py` already do.
+- **Test what would actually break.** A unit with a field unset returns `None`/no block,
+  never a guessed default (see `test_sunlight.py`). Concurrency-sensitive logic (holds) gets
+  an actual concurrent test, not just a happy-path one.
+
+## Recovering the local dev environment after a container restart
+
+This sandbox's bench/MariaDB/Redis do not survive a worker restart. To get back to a
+working `prime-estate.local:8000`:
+
+```bash
+grep -q "prime-estate.local" /etc/hosts || echo "127.0.0.1 prime-estate.local" >> /etc/hosts
+redis-cli -p 13000 ping 2>/dev/null || redis-server --port 13000 --daemonize yes
+redis-cli -p 11000 ping 2>/dev/null || redis-server --port 11000 --daemonize yes
+service mariadb start   # "ERROR 1045 (28000)" in its own status check is harmless noise
+mkdir -p /home/frappe/tmp_logs && chown frappe:frappe /home/frappe/tmp_logs
+su - frappe -c "cd /home/frappe/frappe-bench && setsid nohup bench serve --port 8000 \
+  > /home/frappe/tmp_logs/bench_serve.log 2>&1 < /dev/null &"
+```
+Then poll `curl -s -o /dev/null -w "%{http_code}\n" http://prime-estate.local:8000/` — the
+first check can race the server starting; don't assume failure from one 000/connection-
+refused without a short retry. Default login for screenshots:
+`bench --site prime-estate.local set-admin-password <pw>`, then POST
+`/api/method/login` with `usr=Administrator`. `bench build --app prime_estate` (after
+editing a raw `public/js/*.bundle.js`) needs Node ≥24 on PATH (`/opt/node24/bin`, not the
+default `/opt/node22`) and `yarn` (`npm install -g yarn` if missing).
+
+## Current state (keep this section current — update it at the end of each phase)
+
+- **Phases 0–3g shipped**: catalogue, gallery, pricing, sales pipeline (bookings → contracts
+  → invoicing → reminders), lead routing, Sri Lanka compliance module, buyer portal, 3D/2D
+  Unit Explorer with sunlight-exposure estimate. 38 DocTypes, 108+ tests, all green.
+- **Phase 4 in progress**: per-project Sales Executive access (`services/sales_access.py`),
+  live FX rates (`services/fx.py`, Frankfurter API — *not* literally scraped from Google;
+  see `docs/PHASE4_PLAN.md` for why), a Project Dashboard desk page with a currency
+  switcher, and surfacing the (already-existing) `Gallery Item.video_url` field as a
+  walkthrough-video block on the Property Unit form.
+- **Still open / recommended next** (see the Phase 4 conversation and `docs/PHASE3_PLAN.md`
+  "Risks" sections for detail): Revenue Run (IFRS 15/SLFRS 15) is only a stub doctype
+  (`Revenue Contract`) with no actual monthly recognition logic; cancellation/forfeiture and
+  unit-transfer flows aren't built; construction cost control and commissions aren't built;
+  Phase 3a–3f (real architect floor plans replacing the Phase 0 placeholder) is gated on
+  the business actually having IFC/DXF/GLB files per project, not on code.
+- **Hosting**: `realty.baza-boutique.com` (frontend) and `realtyos.baza-boutique.com`
+  (backend) DNS A records point at the existing Hostinger VPS (`189.105.51.159`, which
+  already hosts another site via the same Traefik reverse proxy — multi-domain is fine). The
+  production deployment script (frappe_docker custom-image build + compose stack) is still
+  to be handed to the user, who will run it themselves since this sandbox cannot make
+  outbound SSH connections.
+- **Other Baza-web repos checked for reusable UI/UX** (Dec 2026): `real-estates` and
+  `dineflow-os` are empty (no commits); `GemLab`/`dineflow` are thin apps with no design
+  system worth borrowing. Don't re-check these on the assumption something changed unless
+  the user says so.

@@ -8,3 +8,4 @@ prime_estate.patches.v1_0.migrate_property_unit_building_floor
 prime_estate.patches.v1_0.migrate_sold_status_to_agreement_signed
 prime_estate.patches.v1_0.create_accounting_dimensions
 prime_estate.patches.v1_0.create_district_master_and_relink
+prime_estate.patches.v1_0.create_sales_executive_role

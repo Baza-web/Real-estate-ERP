@@ -132,6 +132,26 @@ fixtures = [
 			],
 		],
 	},
+	# All 6 module Workspaces + the "Reality Flow" hub, so a fresh site gets the
+	# same desk navigation instead of Frappe's bare auto-generated module list.
+	{
+		"doctype": "Workspace",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Reality Flow",
+					"Project Catalogue",
+					"Project Gallery",
+					"Development",
+					"Pricing",
+					"Sales Pipeline",
+					"Sri Lanka",
+				],
+			],
+		],
+	},
 ]
 
 # NOTE: Sales Order.property_unit (used by services.portal, below) is NOT a

@@ -3,6 +3,64 @@ frappe.ui.form.on("Development Project", {
 		if (frm.is_new()) {
 			return;
 		}
+		frm.add_custom_button(__("Manage Sales Access"), () => {
+			frappe.call({
+				method: "prime_estate.services.sales_access.list_grants",
+				freeze: true,
+				callback: (r) => {
+					const grants = (r.message || []).filter((g) => g.project === frm.doc.name);
+					const dialog = new frappe.ui.Dialog({
+						title: __("Sales Access: {0}", [frm.doc.name]),
+						fields: [
+							{
+								fieldtype: "HTML",
+								fieldname: "current",
+								options: grants.length
+									? `<p>${__("Already granted to")}: ${grants.map((g) => frappe.utils.escape_html(g.user)).join(", ")}</p>`
+									: `<p>${__("No Sales Executive has access to this project yet.")}</p>`,
+							},
+							{
+								fieldtype: "Link",
+								fieldname: "user",
+								label: __("Sales Executive"),
+								options: "User",
+								reqd: 1,
+							},
+						],
+						primary_action_label: __("Grant Access"),
+						primary_action: ({ user }) => {
+							frappe.call({
+								method: "prime_estate.services.sales_access.grant",
+								args: { user: user, projects: [frm.doc.name] },
+								freeze: true,
+								callback: (res) => {
+									dialog.hide();
+									const already = (res.message || {}).already_granted || [];
+									frappe.msgprint(
+										already.length
+											? __("{0} already had access.", [user])
+											: __("Granted {0} access to {1}.", [user, frm.doc.name])
+									);
+								},
+							});
+						},
+						secondary_action_label: __("Revoke Access"),
+						secondary_action: ({ user }) => {
+							frappe.call({
+								method: "prime_estate.services.sales_access.revoke",
+								args: { user: user, projects: [frm.doc.name] },
+								freeze: true,
+								callback: () => {
+									dialog.hide();
+									frappe.msgprint(__("Revoked {0}'s access to {1}.", [user, frm.doc.name]));
+								},
+							});
+						},
+					});
+					dialog.show();
+				},
+			});
+		});
 		frm.add_custom_button(__("Bulk Re-price (Preview)"), () => {
 			frappe.call({
 				method: "prime_estate.services.pricing.bulk_reprice",

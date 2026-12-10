@@ -32,7 +32,7 @@ from frappe.utils.file_manager import save_file
 from PIL import Image
 
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
-from prime_estate.services import booking, invoicing, portal, pricing, reminders
+from prime_estate.services import booking, invoicing, portal, pricing, reminders, sales_access
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -77,6 +77,7 @@ def setup():
 	_create_sales_pipeline_demo_data(apartment)
 	_create_lead_source_demo_data()
 	_create_invoicing_demo_data()
+	_create_sales_access_demo_data(apartment, housing)
 	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
@@ -812,6 +813,32 @@ def _create_invoicing_demo_data():
 
 	down_payment = flt(invoiced_rows[0].payment_amount)
 	invoicing.record_payment(contract_name, round(down_payment * 0.4, 2), mode_of_payment="Cash")
+
+
+def _create_sales_access_demo_data(*projects):
+	"""Phase 4a: one demo Sales Executive, scoped to the given projects only
+	-- so logging in as this user shows Frappe's User Permission filtering
+	actually narrowing the catalogue/pipeline doctypes, not just the role
+	existing unused."""
+	email = "sales.exec@realityflow.lk"
+	if not frappe.db.exists("User", email):
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": "Demo Sales Executive",
+				"user_type": "System User",
+				"send_welcome_email": 0,
+				"roles": [{"role": "Sales Executive"}],
+			}
+		).insert(ignore_permissions=True)
+
+	as_user = frappe.session.user
+	try:
+		frappe.set_user("Administrator")
+		sales_access.grant(email, [p.name for p in projects])
+	finally:
+		frappe.set_user(as_user)
 
 
 def _ensure_channel_partner(partner_name, **fields):
