@@ -43,6 +43,7 @@ from prime_estate.services import (
 	revenue,
 	revenue_run,
 	sales_access,
+	unit_qr,
 	unit_status,
 )
 
@@ -100,6 +101,7 @@ def setup():
 		_create_gallery_items(project)
 
 	_create_unit_media_demo_data(apartment)
+	_create_unit_qr_demo_data(apartment)
 
 	frappe.db.commit()
 	print("Demo data ready. Projects:", apartment.name, land.name, housing.name)
@@ -1125,7 +1127,8 @@ def _create_sales_kpis_demo_data(housing):
 		).insert(ignore_permissions=True)
 
 	if not frappe.db.exists(
-		"Sales Target", {"sales_executive": email, "period": period, "development_project": ""}
+		"Sales Target",
+		{"sales_executive": email, "period": period, "development_project": ["in", ["", None]]},
 	):
 		frappe.get_doc(
 			{
@@ -1662,3 +1665,24 @@ def _create_gallery_items(project, count=20):
 		if i == 0:
 			project.hero_image = file_doc.file_url
 			project.save(ignore_permissions=True)
+
+
+def _create_unit_qr_demo_data(apartment):
+	"""Phase 6d: a QR code for two YOLO Residencies units -- one with no
+	Sale Contract yet (the plain /explore/<slug>?unit= link) and one that
+	already has a submitted contract (gains the &contract= buyer-status
+	link), so both shapes of the payload are exercised by real demo data,
+	not just a unit code. Idempotent -- skips a unit that already has
+	qr_code set.
+	"""
+	plain_unit = frappe.db.get_value(
+		"Property Unit",
+		{"project": apartment.name, "status": "Available", "qr_code": ["in", ["", None]]},
+		"name",
+	)
+	if plain_unit:
+		unit_qr.generate_unit_qr(plain_unit)
+
+	sold_unit = frappe.db.get_value("Sale Contract", {"project": apartment.name, "docstatus": 1}, "unit")
+	if sold_unit and not frappe.db.get_value("Property Unit", sold_unit, "qr_code"):
+		unit_qr.generate_unit_qr(sold_unit)

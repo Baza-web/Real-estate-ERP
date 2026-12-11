@@ -19,6 +19,27 @@ frappe.ui.form.on("Property Unit", {
 				);
 			},
 		});
+
+		// Phase 6d: same "Generate" + reload idiom as Commission Entry's
+		// Approve/Mark Paid buttons. The field itself (qr_code, Attach
+		// Image) renders the result -- nothing custom to draw here.
+		frm.add_custom_button(__("Generate QR Code"), () => {
+			frappe.call({
+				method: "prime_estate.services.unit_qr.generate_unit_qr",
+				args: { unit: frm.doc.name },
+				callback(r) {
+					if (!r.message) {
+						frappe.msgprint(
+							__(
+								"This unit's project isn't published/Explorer-enabled yet (or the unit itself is inactive), so no QR code was generated.",
+							),
+						);
+						return;
+					}
+					frm.reload_doc();
+				},
+			});
+		});
 	},
 });
 
