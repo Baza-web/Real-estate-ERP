@@ -1,0 +1,112 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:ST-{sales_executive}-{period}-{development_project}",
+ "creation": "2026-12-12 00:00:00.000000",
+ "description": "One record per Sales Executive per period (e.g. 2026-12), optionally scoped to one Development Project. A plain per-period record -- unlike a dated-lookup rate, a missed target for one month isn't superseded by the next; both stand on their own. services.sales_kpis.actual_for_period() reads the executive's actual performance straight off Sale Contract.owner -- the standard Frappe field already recording who created the document -- rather than a new field duplicating it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sales_executive",
+  "period",
+  "cb_1",
+  "development_project",
+  "sb_target",
+  "target_amount",
+  "cb_target",
+  "target_units"
+ ],
+ "fields": [
+  {
+   "fieldname": "sales_executive",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sales Executive",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "description": "Format: YYYY-MM, e.g. 2026-12",
+   "fieldname": "period",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Period",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Leave blank for a target covering all of this executive's projects.",
+   "fieldname": "development_project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Development Project"
+  },
+  {
+   "fieldname": "sb_target",
+   "fieldtype": "Section Break",
+   "label": "Target"
+  },
+  {
+   "fieldname": "target_amount",
+   "fieldtype": "Currency",
+   "label": "Target Amount",
+   "options": "LKR"
+  },
+  {
+   "fieldname": "cb_target",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "target_units",
+   "fieldtype": "Int",
+   "label": "Target Units"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-12 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Sales Target",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

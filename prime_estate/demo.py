@@ -93,6 +93,7 @@ def setup():
 	_create_construction_demo_data(apartment)
 	_create_revenue_run_demo_data(apartment)
 	_create_commission_demo_data()
+	_create_sales_kpis_demo_data(housing)
 	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
@@ -1054,6 +1055,87 @@ def _create_commission_demo_data():
 	senali_entry = _entry_for("Demo Buyer - Senali Dissanayake")
 	if senali_entry and frappe.db.get_value("Commission Entry", senali_entry, "status") == "Pending":
 		commission.approve(senali_entry)
+
+
+def _create_sales_kpis_demo_data(housing):
+	"""Phase 6c: two Sale Contracts on Palm Grove Houses -- untouched by
+	_create_sales_pipeline_demo_data, which only runs against the apartment
+	project -- attributed via Sale Contract's own standard `owner` field to
+	the demo Sales Executive (sales.exec@realityflow.lk) _create_sales_
+	access_demo_data() already created and scoped to this project. Two
+	Sales Target rows for the current month -- one scoped to this project
+	(beaten), one spanning all of this executive's projects (missed) --
+	so the Sales Target vs Actual report shows both outcomes rather than
+	an all-green or all-red demo.
+	"""
+	email = "sales.exec@realityflow.lk"
+	period = getdate().strftime("%Y-%m")
+
+	plan = _ensure_generated_payment_plan(
+		"Standard 20% Down, 24 Months",
+		plan_type="Down-payment + Monthly",
+		down_payment_percent=20,
+		tenure_months=24,
+		description="20% on signing, the balance spread evenly over 24 months.",
+	)
+
+	buyers = (
+		("Demo Buyer - Nilupul Perera", "nilupul.perera.demo@example.com", "912233445V", "7 Lake Road, Kurunegala"),
+		(
+			"Demo Buyer - Achini Jayawardena",
+			"achini.jayawardena.demo@example.com",
+			"956677889V",
+			"19 Temple Lane, Kurunegala",
+		),
+	)
+	units = frappe.get_all(
+		"Property Unit",
+		filters={"project": housing.name, "status": "Available"},
+		order_by="name",
+		pluck="name",
+		limit_page_length=len(buyers),
+	)
+	for unit, (customer_name, contact_email, nic, address) in zip(units, buyers, strict=False):
+		if frappe.db.exists("Sale Contract", {"unit": unit, "customer": customer_name, "docstatus": 1}):
+			continue
+		booking_doc = _ensure_unit_booking(
+			unit,
+			customer_name=customer_name,
+			channel_partner=None,
+			payment_plan_template=plan.name,
+			booking_fee_amount=500000,
+			kyc=dict(full_name=customer_name.split(" - ")[1], nic_or_passport=nic, address=address),
+			progress_to="Booked",
+		)
+		contract = _ensure_sale_contract(booking_doc, plan.name, contact_email)
+		frappe.db.set_value("Sale Contract", contract.name, "owner", email)
+
+	if not frappe.db.exists(
+		"Sales Target", {"sales_executive": email, "period": period, "development_project": housing.name}
+	):
+		frappe.get_doc(
+			{
+				"doctype": "Sales Target",
+				"sales_executive": email,
+				"period": period,
+				"development_project": housing.name,
+				"target_amount": 50_000_000,
+				"target_units": 1,
+			}
+		).insert(ignore_permissions=True)
+
+	if not frappe.db.exists(
+		"Sales Target", {"sales_executive": email, "period": period, "development_project": ""}
+	):
+		frappe.get_doc(
+			{
+				"doctype": "Sales Target",
+				"sales_executive": email,
+				"period": period,
+				"target_amount": 300_000_000,
+				"target_units": 10,
+			}
+		).insert(ignore_permissions=True)
 
 
 def _ensure_construction_cost_account():
