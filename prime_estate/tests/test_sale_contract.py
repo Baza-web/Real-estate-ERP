@@ -7,7 +7,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import flt
 
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
-from prime_estate.tests import ensure_test_company, make_product, make_project, make_unit
+from prime_estate.tests import ensure_test_company, make_building, make_product, make_project, make_unit
 
 
 def _make_customer(suffix: str):
@@ -150,3 +150,49 @@ class TestSubmitAndCancelFlow(IntegrationTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Revenue Contract", contract.revenue_contract, "status"), "Cancelled"
 		)
+
+
+class TestSignificantFinancingFlag(IntegrationTestCase):
+	"""docs/PHASE5_PLAN.md 5c: a plain auto-suggested flag, not a computed
+	discounting adjustment -- fires only when the contract's last scheduled
+	payment and its building's project's expected completion differ by more
+	than 12 months, and never guesses when either side is missing."""
+
+	def setUp(self):
+		ensure_test_company()
+		self.suffix = frappe.generate_hash(length=8)
+		self.customer = _make_customer(self.suffix)
+		self.plan = _make_generated_payment_plan(self.suffix, tenure_months=1)
+
+	def _unit_in_a_project_completing_on(self, expected_completion):
+		project = make_project(self.suffix, expected_completion=expected_completion)
+		product = make_product(project.name, self.suffix)
+		building = make_building(project.name, self.suffix)
+		return make_unit(project.name, product.name, self.suffix, building=building.name)
+
+	def test_fires_when_the_gap_exceeds_a_year(self):
+		unit = self._unit_in_a_project_completing_on(frappe.utils.add_months(frappe.utils.today(), 18))
+		contract = _make_sale_contract(unit, self.customer.name, self.plan.name, 1000000)
+		contract.submit()
+
+		revenue_contract = frappe.get_doc("Revenue Contract", contract.revenue_contract)
+		self.assertEqual(revenue_contract.significant_financing_flag, 1)
+
+	def test_does_not_fire_for_a_near_term_completion(self):
+		unit = self._unit_in_a_project_completing_on(frappe.utils.add_months(frappe.utils.today(), 2))
+		contract = _make_sale_contract(unit, self.customer.name, self.plan.name, 1000000)
+		contract.submit()
+
+		revenue_contract = frappe.get_doc("Revenue Contract", contract.revenue_contract)
+		self.assertEqual(revenue_contract.significant_financing_flag, 0)
+
+	def test_never_guesses_when_the_project_has_no_expected_completion(self):
+		project = make_project(self.suffix)
+		product = make_product(project.name, self.suffix)
+		building = make_building(project.name, self.suffix)
+		unit = make_unit(project.name, product.name, self.suffix, building=building.name)
+		contract = _make_sale_contract(unit, self.customer.name, self.plan.name, 1000000)
+		contract.submit()
+
+		revenue_contract = frappe.get_doc("Revenue Contract", contract.revenue_contract)
+		self.assertEqual(revenue_contract.significant_financing_flag, 0)

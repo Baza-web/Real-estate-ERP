@@ -63,10 +63,36 @@ def generate_schedule(doc) -> None:
 		)
 
 
+SIGNIFICANT_FINANCING_GAP_DAYS = 365
+
+
+def _has_significant_financing_gap(doc) -> bool:
+	"""Auto-suggestion only (docs/BUILD_PROMPT.md 4.6: "significant financing
+	component when payment and transfer differ by > 12 months") -- a plain
+	flag a Sales Manager can override, not a computed discounting adjustment
+	(that's out of scope until whoever does the actual effective-interest-
+	rate maths). Compares this contract's last scheduled payment to its
+	building's project's expected completion date; `None`/missing data on
+	either side means "don't guess," not "flag it."""
+	from frappe.utils import date_diff, getdate
+
+	if not doc.schedule:
+		return False
+
+	building = frappe.db.get_value("Property Unit", doc.unit, "building")
+	project = building and frappe.db.get_value("Building", building, "project")
+	expected_completion = project and frappe.db.get_value("Development Project", project, "expected_completion")
+	if not expected_completion:
+		return False
+
+	last_due_date = max(getdate(row.due_date) for row in doc.schedule if row.due_date)
+	return abs(date_diff(last_due_date, getdate(expected_completion))) > SIGNIFICANT_FINANCING_GAP_DAYS
+
+
 def on_submit(doc) -> None:
-	"""Books the sale: advances the unit to Agreement Signed and creates a
-	minimal Revenue Contract stub (transaction price + method only -- actual
-	revenue recognition computation is a later phase)."""
+	"""Books the sale: advances the unit to Agreement Signed and creates the
+	Revenue Contract that services/revenue_run.py will recognise revenue
+	against (Phase 5)."""
 	unit_status.advance_to(doc.unit, "Agreement Signed", "Sale Contract", doc.name)
 
 	revenue_contract = frappe.get_doc(
@@ -74,6 +100,7 @@ def on_submit(doc) -> None:
 			"doctype": "Revenue Contract",
 			"sale_contract": doc.name,
 			"transaction_price": doc.agreed_price,
+			"significant_financing_flag": 1 if _has_significant_financing_gap(doc) else 0,
 		}
 	)
 	revenue_contract.insert(ignore_permissions=True)

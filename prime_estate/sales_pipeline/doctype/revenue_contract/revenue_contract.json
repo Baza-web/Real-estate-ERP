@@ -9,10 +9,23 @@
   "sale_contract",
   "unit",
   "customer",
+  "building",
   "cb_basics",
   "transaction_price",
   "revenue_recognition_method",
-  "status"
+  "status",
+  "sb_recognition",
+  "legal_basis_note",
+  "significant_financing_flag",
+  "significant_financing_rate",
+  "cb_recognition",
+  "capitalised_commission",
+  "sb_progress",
+  "percent_complete",
+  "cumulative_revenue_recognized",
+  "cb_progress",
+  "cumulative_cost_of_sales_recognized",
+  "estimated_unit_cost"
  ],
  "fields": [
   {
@@ -44,6 +57,16 @@
    "read_only": 1
   },
   {
+   "fetch_from": "unit.building",
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "Building",
+   "read_only": 1
+  },
+  {
    "fieldname": "cb_basics",
    "fieldtype": "Column Break"
   },
@@ -55,7 +78,7 @@
    "read_only": 1
   },
   {
-   "description": "Classification only -- the actual revenue recognition computation is a later phase.",
+   "description": "Over Time only if legal review confirms an enforceable right to payment; otherwise Point in Time at deed registration/handover. services/revenue_run.py reads this to decide how a contract is recognised.",
    "fieldname": "revenue_recognition_method",
    "fieldtype": "Select",
    "label": "Revenue Recognition Method",
@@ -67,13 +90,85 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Pending Computation\nCancelled",
+   "options": "Pending Computation\nIn Progress\nFully Recognised\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_recognition",
+   "fieldtype": "Section Break",
+   "label": "Recognition Basis"
+  },
+  {
+   "description": "Why this method was chosen -- the legal/finance review note docs/BUILD_PROMPT.md 4.6 calls for.",
+   "fieldname": "legal_basis_note",
+   "fieldtype": "Small Text",
+   "label": "Legal Basis Note"
+  },
+  {
+   "description": "Auto-suggested by services.sale_contract.on_submit() when the contract's last payment schedule row and the unit's building's expected completion differ by more than 12 months -- a Sales Manager can override either way. Surfaces the case for review; this sub-stage does not itself split out and separately amortise a financing component.",
+   "fieldname": "significant_financing_flag",
+   "fieldtype": "Check",
+   "label": "Significant Financing Component"
+  },
+  {
+   "depends_on": "significant_financing_flag",
+   "description": "Set by Finance once the financing component is actually quantified. Not yet used in the Revenue Run's own posting maths.",
+   "fieldname": "significant_financing_rate",
+   "fieldtype": "Percent",
+   "label": "Significant Financing Rate"
+  },
+  {
+   "fieldname": "cb_recognition",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "capitalised_commission",
+   "fieldtype": "Currency",
+   "label": "Capitalised Commission",
+   "options": "LKR"
+  },
+  {
+   "fieldname": "sb_progress",
+   "fieldtype": "Section Break",
+   "label": "Revenue Run Progress"
+  },
+  {
+   "description": "Set by services.revenue_run.py on submit of the Revenue Run covering this contract's building -- the building's percent-complete as of that run, for an Over Time contract (always 0 or 1 for Point in Time).",
+   "fieldname": "percent_complete",
+   "fieldtype": "Percent",
+   "label": "Percent Complete",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cumulative_revenue_recognized",
+   "fieldtype": "Currency",
+   "label": "Cumulative Revenue Recognised",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_progress",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cumulative_cost_of_sales_recognized",
+   "fieldtype": "Currency",
+   "label": "Cumulative Cost of Sales Recognised",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "This unit's share of its building's Project Cost Estimate, allocated by this contract's agreed_price as a proportion of all sold units' agreed_price in that building -- a relative-value allocation (transaction price already reflects each unit's relative worth), not a floor-area one. Set by services.revenue_run.py.",
+   "fieldname": "estimated_unit_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Unit Cost",
+   "options": "LKR",
    "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-03 00:00:00.000000",
+ "modified": "2026-12-11 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Sales Pipeline",
  "name": "Revenue Contract",
@@ -88,6 +183,18 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
    "share": 1,
    "write": 1
   },
