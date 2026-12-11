@@ -42,6 +42,19 @@ detailed scope of each phase, read `docs/PHASE{0,1,2,3,4}_PLAN.md`.
   never a guessed default (see `test_sunlight.py`). Concurrency-sensitive logic (holds) gets
   an actual concurrent test, not just a happy-path one.
 
+## Custom desk Page gotcha (`frappe.ui.Page`, this Frappe build)
+
+`page.body` and `page.main` are **the same element**, and `page.add_field()`'s toolbar
+fields (`page.page_form`) are `prependTo(page.main)` once at construction -- so a page
+controller that re-renders with `$(page.body).html(...)` on every refresh silently wipes
+its own project/currency picker fields after the first render (they go undetached-but-not-
+in-DOM; no error, the fields just vanish). Hit and fixed building `project_dashboard.js`
+(Phase 4c): mount a dedicated child div (`this.$content = $('<div>').appendTo(page.body)`
+once in the constructor) and only ever `.html()` *that*, never `page.body` directly. This
+build's header/toolbar also uses a redesigned `es-button`/`es-segmented-button` markup, not
+stock Frappe's Bootstrap toolbar -- don't assume `.page-form`/`.btn` selectors from older
+Frappe docs or training data match what's actually in the DOM; inspect the live page first.
+
 ## Recovering the local dev environment after a container restart
 
 This sandbox's bench/MariaDB/Redis do not survive a worker restart. To get back to a
