@@ -91,6 +91,7 @@ def setup():
 	_create_lead_source_demo_data()
 	_create_invoicing_demo_data()
 	_create_sales_access_demo_data(apartment, housing)
+	_create_people_demo_data(apartment, land, housing)
 	_create_construction_demo_data(apartment)
 	_create_procurement_demo_data(apartment)
 	_create_revenue_run_demo_data(apartment)
@@ -860,6 +861,160 @@ def _create_sales_access_demo_data(*projects):
 		sales_access.grant(email, [p.name for p in projects])
 	finally:
 		frappe.set_user(as_user)
+
+
+def _ensure_gender(gender_name):
+	if frappe.db.exists("Gender", gender_name):
+		return gender_name
+	frappe.get_doc({"doctype": "Gender", "gender": gender_name}).insert(ignore_permissions=True)
+	return gender_name
+
+
+def _ensure_branch(branch_name):
+	if frappe.db.exists("Branch", branch_name):
+		return branch_name
+	frappe.get_doc({"doctype": "Branch", "branch": branch_name}).insert(ignore_permissions=True)
+	return branch_name
+
+
+def _ensure_holiday_list_assignment(company):
+	"""hrms resolves Leave Application ledger entries through a submitted
+	Holiday List Assignment (company- or employee-level), not a plain field
+	-- see hrms/utils/holiday_list.py:get_holiday_list_for_employee(). Demo
+	data needs one company-level assignment so Leave Application.on_submit()
+	doesn't throw "No Holiday List was found"."""
+	year = getdate().year
+	list_name = f"Demo Holiday List {year}"
+	if not frappe.db.exists("Holiday List", list_name):
+		frappe.get_doc(
+			{
+				"doctype": "Holiday List",
+				"holiday_list_name": list_name,
+				"from_date": f"{year}-01-01",
+				"to_date": f"{year}-12-31",
+			}
+		).insert(ignore_permissions=True)
+
+	if frappe.db.exists(
+		"Holiday List Assignment",
+		{"assigned_to": company, "applicable_for": "Company", "docstatus": 1},
+	):
+		return
+	frappe.get_doc(
+		{
+			"doctype": "Holiday List Assignment",
+			"applicable_for": "Company",
+			"assigned_to": company,
+			"holiday_list": list_name,
+			"from_date": f"{year}-01-01",
+		}
+	).insert(ignore_permissions=True).submit()
+
+
+def _ensure_employee(
+	first_name, last_name, *, branch, department, gender, date_of_birth, date_of_joining, user_id=None
+):
+	filters = (
+		{"user_id": user_id}
+		if user_id
+		else {"first_name": first_name, "last_name": last_name, "company": COMPANY}
+	)
+	existing = frappe.db.get_value("Employee", filters, "name")
+	if existing:
+		return existing
+	doc = frappe.get_doc(
+		{
+			"doctype": "Employee",
+			"first_name": first_name,
+			"last_name": last_name,
+			"company": COMPANY,
+			"branch": branch,
+			"department": department,
+			"gender": _ensure_gender(gender),
+			"date_of_birth": date_of_birth,
+			"date_of_joining": date_of_joining,
+			"status": "Active",
+			"user_id": user_id,
+		}
+	)
+	doc.insert(ignore_permissions=True)
+	return doc.name
+
+
+def _create_people_demo_data(apartment, land, housing):
+	"""Phase 7b: People is mostly hrms's own doctypes -- Employee/Branch/
+	Department already exist once hrms is installed (Department even seeds
+	one per company automatically), and Attendance/Leave Application need
+	nothing from prime_estate -- see docs/PHASE7_PLAN.md. This only needs
+	enough records that the new People workspace isn't empty, and so the
+	existing demo Sales Executive user (sales.exec@realityflow.lk, Phase 4a)
+	has a matching Employee record next to their Sales Target (Phase 6c).
+	"""
+	abbr = frappe.db.get_value("Company", COMPANY, "abbr")
+	_ensure_holiday_list_assignment(COMPANY)
+	for project in (apartment, land, housing):
+		_ensure_branch(project.district)
+
+	sales_exec = _ensure_employee(
+		"Demo",
+		"Sales Executive",
+		branch=apartment.district,
+		department=f"Sales - {abbr}",
+		gender="Female",
+		date_of_birth=add_months(getdate(), -12 * 29),
+		date_of_joining=add_months(getdate(), -18),
+		user_id="sales.exec@realityflow.lk",
+	)
+
+	site_engineer = _ensure_employee(
+		"Ruwan",
+		"Bandara",
+		branch=apartment.district,
+		department=f"Operations - {abbr}",
+		gender="Male",
+		date_of_birth=add_months(getdate(), -12 * 34),
+		date_of_joining=add_months(getdate(), -30),
+	)
+
+	if not frappe.db.exists("Attendance", {"employee": site_engineer}):
+		for days_ago, status in ((0, "Present"), (1, "Present"), (2, "On Leave")):
+			frappe.get_doc(
+				{
+					"doctype": "Attendance",
+					"employee": site_engineer,
+					"company": COMPANY,
+					"attendance_date": add_to_date(getdate(), days=-days_ago),
+					"status": status,
+				}
+			).insert(ignore_permissions=True).submit()
+
+	year = getdate().year
+	if not frappe.db.exists("Leave Allocation", {"employee": sales_exec, "leave_type": "Casual Leave"}):
+		frappe.get_doc(
+			{
+				"doctype": "Leave Allocation",
+				"employee": sales_exec,
+				"company": COMPANY,
+				"leave_type": "Casual Leave",
+				"from_date": f"{year}-01-01",
+				"to_date": f"{year}-12-31",
+				"new_leaves_allocated": 14,
+			}
+		).insert(ignore_permissions=True).submit()
+
+	if not frappe.db.exists("Leave Application", {"employee": sales_exec}):
+		frappe.get_doc(
+			{
+				"doctype": "Leave Application",
+				"employee": sales_exec,
+				"company": COMPANY,
+				"leave_type": "Casual Leave",
+				"posting_date": getdate(),
+				"from_date": add_to_date(getdate(), days=3),
+				"to_date": add_to_date(getdate(), days=4),
+				"status": "Approved",
+			}
+		).insert(ignore_permissions=True).submit()
 
 
 def _create_revenue_run_demo_data(apartment):

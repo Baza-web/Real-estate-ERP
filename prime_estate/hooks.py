@@ -161,6 +161,7 @@ fixtures = [
 					"Procurement",
 					"Finance & Accounts",
 					"Reports & Admin",
+					"People",
 				],
 			],
 		],
