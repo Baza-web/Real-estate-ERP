@@ -71,6 +71,7 @@ doctype_js = {
 	"Site Visit": "public/js/site_visit.js",
 	"FX Rate Source": "public/js/fx_rate_source.js",
 	"Property Unit": "public/js/property_unit.js",
+	"Commission Entry": "public/js/commission_entry.js",
 }
 
 # Svg Icons

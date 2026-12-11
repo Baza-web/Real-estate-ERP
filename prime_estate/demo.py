@@ -34,6 +34,7 @@ from PIL import Image
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
 from prime_estate.services import (
 	booking,
+	commission,
 	construction,
 	invoicing,
 	portal,
@@ -91,6 +92,7 @@ def setup():
 	_create_sales_access_demo_data(apartment, housing)
 	_create_construction_demo_data(apartment)
 	_create_revenue_run_demo_data(apartment)
+	_create_commission_demo_data()
 	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
@@ -1014,6 +1016,44 @@ def _create_revenue_run_demo_data(apartment):
 	run = frappe.get_doc("Revenue Run", run_name)
 	if run.docstatus == 0:
 		run.submit()
+
+
+def _create_commission_demo_data():
+	"""Phase 6b: backfills a Commission Entry for every Sale Contract above
+	whose Unit Booking names a channel partner -- services.sale_contract.
+	on_submit() only started calling commission.create_commission_entry()
+	once Phase 6b shipped, so contracts a prior demo.setup() run already
+	submitted need a one-time backfill rather than relying on a resubmit
+	that won't happen. Idempotent: skips a contract that already has a
+	Commission Entry. Exercises the lifecycle -- one entry walked all the
+	way to Paid, one Approved but unpaid, the rest left Pending -- rather
+	than leaving every entry in the same state.
+	"""
+	customers_with_partners = (
+		"Demo Buyer - Kasun Silva",
+		"Demo Buyer - Senali Dissanayake",
+		"Demo Buyer - Dulanjali Rathnayake",
+		"Demo Buyer - Chamara Bandara",
+		"Demo Buyer - Ishara Gunasekara",
+	)
+	for customer in customers_with_partners:
+		contract_name = frappe.db.get_value("Sale Contract", {"customer": customer, "docstatus": 1}, "name")
+		if not contract_name or frappe.db.exists("Commission Entry", {"sale_contract": contract_name}):
+			continue
+		commission.create_commission_entry(frappe.get_doc("Sale Contract", contract_name))
+
+	def _entry_for(customer):
+		contract_name = frappe.db.get_value("Sale Contract", {"customer": customer, "docstatus": 1}, "name")
+		return contract_name and frappe.db.get_value("Commission Entry", {"sale_contract": contract_name}, "name")
+
+	kasun_entry = _entry_for("Demo Buyer - Kasun Silva")
+	if kasun_entry and frappe.db.get_value("Commission Entry", kasun_entry, "status") == "Pending":
+		commission.approve(kasun_entry)
+		commission.mark_paid(kasun_entry)
+
+	senali_entry = _entry_for("Demo Buyer - Senali Dissanayake")
+	if senali_entry and frappe.db.get_value("Commission Entry", senali_entry, "status") == "Pending":
+		commission.approve(senali_entry)
 
 
 def _ensure_construction_cost_account():

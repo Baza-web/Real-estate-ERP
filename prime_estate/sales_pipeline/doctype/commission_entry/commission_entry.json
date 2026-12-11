@@ -1,0 +1,191 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:CE-{sale_contract}",
+ "creation": "2026-12-11 00:00:00.000000",
+ "description": "One Commission Entry per Sale Contract with a channel partner, created by services.commission.create_commission_entry() on Sale Contract submit. The commission terms are a snapshot taken at that moment -- never re-read from Channel Partner afterward -- and status only changes via services.commission.approve()/mark_paid()/void().",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sale_contract",
+  "channel_partner",
+  "status",
+  "cb_1",
+  "unit",
+  "customer",
+  "sb_commission",
+  "basis_amount",
+  "commission_type",
+  "cb_commission",
+  "commission_rate",
+  "commission_amount",
+  "sb_lifecycle",
+  "approved_on",
+  "cb_lifecycle",
+  "paid_on",
+  "journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "sale_contract",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sale Contract",
+   "options": "Sale Contract",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "channel_partner",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Channel Partner",
+   "options": "Channel Partner",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Pending\nApproved\nPaid\nVoid",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "sale_contract.unit",
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "label": "Unit",
+   "options": "Property Unit",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "sale_contract.customer",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_commission",
+   "fieldtype": "Section Break",
+   "label": "Commission (snapshotted at contract submission)"
+  },
+  {
+   "description": "Sale Contract's agreed_price at the moment this entry was created.",
+   "fieldname": "basis_amount",
+   "fieldtype": "Currency",
+   "label": "Basis Amount",
+   "options": "LKR",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "commission_type",
+   "fieldtype": "Select",
+   "label": "Commission Type",
+   "options": "Percentage\nFixed Amount",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_commission",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.commission_type==\"Percentage\"",
+   "fieldname": "commission_rate",
+   "fieldtype": "Percent",
+   "label": "Commission Rate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commission_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Commission Amount",
+   "options": "LKR",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_lifecycle",
+   "fieldtype": "Section Break",
+   "label": "Lifecycle"
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Date",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_lifecycle",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "paid_on",
+   "fieldtype": "Date",
+   "label": "Paid On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Commission Entry",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales User"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

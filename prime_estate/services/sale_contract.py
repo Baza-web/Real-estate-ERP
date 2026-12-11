@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from prime_estate.services import unit_status
+from prime_estate.services import commission, unit_status
 
 
 def generate_schedule(doc) -> None:
@@ -106,12 +106,17 @@ def on_submit(doc) -> None:
 	revenue_contract.insert(ignore_permissions=True)
 	doc.db_set("revenue_contract", revenue_contract.name, update_modified=False)
 
+	commission.create_commission_entry(doc)
+
 
 def on_cancel(doc) -> None:
 	"""Releases the unit back toward Available and marks the Revenue
 	Contract stub Cancelled -- never deleted, since it's a historical
-	record."""
+	record. Also voids any Pending/Approved Commission Entry for this
+	contract -- never one already Paid."""
 	unit_status.release_to_available(doc.unit, "Sale Contract", doc.name)
 
 	if doc.revenue_contract and frappe.db.exists("Revenue Contract", doc.revenue_contract):
 		frappe.db.set_value("Revenue Contract", doc.revenue_contract, "status", "Cancelled")
+
+	commission.void_for_contract(doc.name)
