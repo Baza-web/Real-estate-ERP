@@ -1,0 +1,105 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:RR-{progress_claim}-{#####}",
+ "creation": "2026-12-11 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "progress_claim",
+  "release_date",
+  "cb_release",
+  "release_amount",
+  "sb_posting",
+  "journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "progress_claim",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Progress Claim",
+   "options": "Progress Claim",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "release_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Release Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_release",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Must not exceed the Progress Claim's retention_held less whatever has already been released against it -- checked by services.construction.py on submit.",
+   "fieldname": "release_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Release Amount",
+   "options": "LKR",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_posting",
+   "fieldtype": "Section Break",
+   "label": "GL Posting"
+  },
+  {
+   "description": "Created by services.construction.py on submit -- Debit Retention Payable, Credit the contractor's own payable account for release_amount. Cancelled and cleared on this Retention Release's cancel.",
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Construction",
+ "name": "Retention Release",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

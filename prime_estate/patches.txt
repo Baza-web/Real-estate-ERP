@@ -11,3 +11,5 @@ prime_estate.patches.v1_0.create_district_master_and_relink
 prime_estate.patches.v1_0.create_sales_executive_role
 prime_estate.patches.v1_0.create_is_construction_cost_field
 prime_estate.patches.v1_0.create_revenue_run_account_fields
+prime_estate.patches.v1_0.create_cost_code_accounting_dimension
+prime_estate.patches.v1_0.create_construction_account_fields

@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:PC-{cost_code}-{period_end_date}",
+ "creation": "2026-12-11 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "building",
+  "cost_code",
+  "contractor",
+  "period_end_date",
+  "cb_claim",
+  "construction_expense_account",
+  "sb_amounts",
+  "certified_value",
+  "retention_percent",
+  "cb_amounts",
+  "retention_held",
+  "advance_recovery",
+  "net_payable",
+  "sb_postings",
+  "purchase_invoice",
+  "retention_journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "Building",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cost_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Cost Code",
+   "options": "Cost Code",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contractor",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Contractor",
+   "options": "Supplier",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period_end_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Period End Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_claim",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Must be an Account with Is Construction Cost checked -- this is the expense side of the Purchase Invoice this claim creates on submit, and it's how Phase 5's Revenue Run reads this spend back out of the GL.",
+   "fieldname": "construction_expense_account",
+   "fieldtype": "Link",
+   "label": "Construction Expense Account",
+   "options": "Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_amounts",
+   "fieldtype": "Section Break",
+   "label": "Amounts"
+  },
+  {
+   "fieldname": "certified_value",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Certified Value",
+   "options": "LKR",
+   "reqd": 1
+  },
+  {
+   "default": "10",
+   "fieldname": "retention_percent",
+   "fieldtype": "Percent",
+   "label": "Retention Percent"
+  },
+  {
+   "fieldname": "cb_amounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "certified_value x retention_percent / 100. Computed on save, never entered by hand.",
+   "fieldname": "retention_held",
+   "fieldtype": "Currency",
+   "label": "Retention Held",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "advance_recovery",
+   "fieldtype": "Currency",
+   "label": "Advance Recovery",
+   "options": "LKR"
+  },
+  {
+   "description": "certified_value - retention_held - advance_recovery -- what actually falls due to the contractor from this claim.",
+   "fieldname": "net_payable",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Net Payable",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_postings",
+   "fieldtype": "Section Break",
+   "label": "GL Postings"
+  },
+  {
+   "description": "Created by services.construction.py on submit, for the full certified_value against construction_expense_account, tagged with this claim's Building and Cost Code dimensions. Cancelled and cleared on this Progress Claim's cancel.",
+   "fieldname": "purchase_invoice",
+   "fieldtype": "Link",
+   "label": "Purchase Invoice",
+   "options": "Purchase Invoice",
+   "read_only": 1
+  },
+  {
+   "description": "Created by services.construction.py on submit when retention_held or advance_recovery is non-zero -- moves that amount out of the contractor's payable into Retention Payable / the advance account so net_payable is what's actually still owed. Cancelled and cleared on this Progress Claim's cancel.",
+   "fieldname": "retention_journal_entry",
+   "fieldtype": "Link",
+   "label": "Retention / Advance Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Construction",
+ "name": "Progress Claim",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

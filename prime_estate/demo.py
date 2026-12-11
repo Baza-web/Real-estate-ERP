@@ -34,6 +34,7 @@ from PIL import Image
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
 from prime_estate.services import (
 	booking,
+	construction,
 	invoicing,
 	portal,
 	pricing,
@@ -88,6 +89,7 @@ def setup():
 	_create_lead_source_demo_data()
 	_create_invoicing_demo_data()
 	_create_sales_access_demo_data(apartment, housing)
+	_create_construction_demo_data(apartment)
 	_create_revenue_run_demo_data(apartment)
 	reminders.send_due_reminders()
 
@@ -856,14 +858,16 @@ def _create_sales_access_demo_data(*projects):
 
 def _create_revenue_run_demo_data(apartment):
 	"""Phase 5f: exercises services/revenue_run.py end-to-end against YOLO
-	Residencies' Tower A -- a Project Cost Estimate, hand-posted
-	construction-cost Journal Entries (simulating pre-Phase-6 manual cost
-	entry; a real Progress Claim will produce the same GL shape once the
-	Construction module exists), four more sold Tower A units mixing Over
-	Time/Point in Time and invoiced/not-yet-invoiced schedule rows (so the
-	Phase 5e reports show a real Contract Asset *and* a real Contract
-	Liability, not just one), and one generated-and-submitted demo Revenue
-	Run -- the Phase 5d/5e browser-checks' own data, made reproducible.
+	Residencies' Tower A -- a Project Cost Estimate, four more sold Tower A
+	units mixing Over Time/Point in Time and invoiced/not-yet-invoiced
+	schedule rows (so the Phase 5e reports show a real Contract Asset *and* a
+	real Contract Liability, not just one), and one generated-and-submitted
+	demo Revenue Run -- the Phase 5d/5e browser-checks' own data, made
+	reproducible. The construction cost this run reads is no longer hand-
+	posted here -- _create_construction_demo_data() (Phase 6a), called just
+	before this in setup(), already put real Progress Claim-raised Purchase
+	Invoices on this same building, in the same GL shape, before this
+	function ever runs.
 	"""
 	building = frappe.db.get_value("Building", {"project": apartment.name, "building_name": "Tower A"})
 	if not building:
@@ -879,16 +883,6 @@ def _create_revenue_run_demo_data(apartment):
 				"notes": "Demo estimate -- architect's pre-construction budget for Tower A, excluding land.",
 			}
 		).insert(ignore_permissions=True)
-
-	cost_account = _ensure_construction_cost_account()
-	if not revenue.cost_incurred_to_date(building, today()):
-		# Dated within the current year, not against apartment.launch_date --
-		# _ensure_fiscal_year() only ever creates a Fiscal Year for today's
-		# year (no Setup Wizard means no Fiscal Year at all otherwise), so an
-		# older/earlier-dated entry would fail Frappe's own "Date is not in
-		# any active Fiscal Year" check.
-		_post_construction_cost_je(cost_account, building, 220_000_000, add_months(getdate(), -10))
-		_post_construction_cost_je(cost_account, building, 90_000_000, add_months(getdate(), -4))
 
 	# A contract already on this building before 5f ran (e.g. Kasun's, from
 	# _create_sales_pipeline_demo_data) needs a recognition method too --
@@ -1024,9 +1018,10 @@ def _create_revenue_run_demo_data(apartment):
 
 def _ensure_construction_cost_account():
 	"""A single is_construction_cost-flagged account for all of Tower A's
-	demo construction spend -- the real Construction module (Phase 6) will
-	post against several (materials, labour, ...); one is enough here since
-	services/revenue.py sums across every such account regardless of count."""
+	demo construction spend -- a real build would flag several (materials,
+	labour, ...); one is enough here since services/revenue.py and
+	services/construction.py both sum across every such account regardless
+	of count."""
 	account_name = "Construction Costs - Demo"
 	abbr = frappe.db.get_value("Company", COMPANY, "abbr")
 	full_name = f"{account_name} - {abbr}"
@@ -1046,23 +1041,133 @@ def _ensure_construction_cost_account():
 	return doc.name
 
 
-def _post_construction_cost_je(cost_account, building, amount, posting_date):
-	# A plain cash contra, not the default Payable account -- Creditors -
-	# PEDPL is a Receivable/Payable account and would need a real Supplier
-	# party on each row, which this hand-posted demo entry has no reason to
-	# invent. "Paid in cash" is as good a simplification as any for pre-
-	# Phase-6 manual cost entry -- the Construction module's own Progress
-	# Claims will produce a proper Payable-with-Supplier GL shape instead.
-	cash_account = frappe.db.get_value("Company", COMPANY, "default_cash_account")
-	je = frappe.new_doc("Journal Entry")
-	je.voucher_type = "Journal Entry"
-	je.company = COMPANY
-	je.posting_date = posting_date
-	je.user_remark = f"Demo construction cost -- Tower A progress claim as of {posting_date}."
-	je.append("accounts", {"account": cost_account, "debit_in_account_currency": amount, "building": building})
-	je.append("accounts", {"account": cash_account, "credit_in_account_currency": amount, "building": building})
-	je.insert(ignore_permissions=True)
-	je.submit()
+def _ensure_contractor(supplier_name):
+	if frappe.db.exists("Supplier", supplier_name):
+		return supplier_name
+	frappe.get_doc(
+		{
+			"doctype": "Supplier",
+			"supplier_name": supplier_name,
+			"supplier_type": "Company",
+			"supplier_group": "Distributor",
+		}
+	).insert(ignore_permissions=True)
+	return supplier_name
+
+
+def _ensure_cost_code(building, code, description):
+	name = f"{building}-{code}"
+	if frappe.db.exists("Cost Code", name):
+		return name
+	frappe.get_doc(
+		{
+			"doctype": "Cost Code",
+			"building": building,
+			"code": code,
+			"description": description,
+		}
+	).insert(ignore_permissions=True)
+	return name
+
+
+def _create_construction_demo_data(apartment):
+	"""Phase 6a: exercises services/construction.py end-to-end against YOLO
+	Residencies' Tower A -- two Cost Codes, a Bill of Quantities, a Variation
+	Order, two submitted Progress Claims (each raising a real Purchase
+	Invoice against the same is_construction_cost account/Building dimension
+	Phase 5's cost_incurred_to_date() already reads), and a Retention Release
+	against the first claim. Runs before _create_revenue_run_demo_data() so
+	that function's Revenue Run reads real cost -- no more hand-posted
+	Journal Entry standing in for it.
+	"""
+	building = frappe.db.get_value("Building", {"project": apartment.name, "building_name": "Tower A"})
+	if not building or frappe.db.exists("Bill of Quantities", {"building": building}):
+		return
+
+	substructure = _ensure_cost_code(building, "SUBS", "Substructure & Foundations")
+	superstructure = _ensure_cost_code(building, "SUPR", "Superstructure & Structural Frame")
+
+	frappe.get_doc(
+		{
+			"doctype": "Bill of Quantities",
+			"building": building,
+			"effective_from": apartment.launch_date,
+			"items": [
+				{
+					"cost_code": substructure,
+					"description": "Foundation excavation & concrete",
+					"unit_of_measure": "m3",
+					"quantity": 5000,
+					"rate": 50000,
+				},
+				{
+					"cost_code": superstructure,
+					"description": "RC frame & columns",
+					"unit_of_measure": "m3",
+					"quantity": 3000,
+					"rate": 40000,
+				},
+			],
+			"notes": "Demo BOQ -- architect's pre-construction bill, excluding land.",
+		}
+	).insert(ignore_permissions=True)
+
+	frappe.get_doc(
+		{
+			"doctype": "Variation Order",
+			"building": building,
+			"cost_code": superstructure,
+			"effective_from": add_months(getdate(), -5),
+			"revised_quantity": 200,
+			"revised_rate": 40000,
+			"reason": "Additional structural reinforcement per engineer's instruction.",
+		}
+	).insert(ignore_permissions=True)
+
+	contractor = _ensure_contractor("Ceylon Construction (Pvt) Ltd")
+	cost_account = _ensure_construction_cost_account()
+
+	# Dated within the current year, not against apartment.launch_date --
+	# _ensure_fiscal_year() only ever creates a Fiscal Year for today's year
+	# (no Setup Wizard means no Fiscal Year at all otherwise), so an older/
+	# earlier-dated claim would fail Frappe's own "Date is not in any active
+	# Fiscal Year" check.
+	claim_1 = frappe.get_doc(
+		{
+			"doctype": "Progress Claim",
+			"building": building,
+			"cost_code": substructure,
+			"contractor": contractor,
+			"period_end_date": add_months(getdate(), -10),
+			"construction_expense_account": cost_account,
+			"certified_value": 220_000_000,
+			"retention_percent": 10,
+		}
+	).insert(ignore_permissions=True)
+	claim_1.submit()
+
+	claim_2 = frappe.get_doc(
+		{
+			"doctype": "Progress Claim",
+			"building": building,
+			"cost_code": superstructure,
+			"contractor": contractor,
+			"period_end_date": add_months(getdate(), -4),
+			"construction_expense_account": cost_account,
+			"certified_value": 90_000_000,
+			"retention_percent": 10,
+		}
+	).insert(ignore_permissions=True)
+	claim_2.submit()
+
+	frappe.get_doc(
+		{
+			"doctype": "Retention Release",
+			"progress_claim": claim_1.name,
+			"release_date": add_months(getdate(), -2),
+			"release_amount": flt(claim_1.retention_held) / 2,
+		}
+	).insert(ignore_permissions=True).submit()
 
 
 def _ensure_channel_partner(partner_name, **fields):

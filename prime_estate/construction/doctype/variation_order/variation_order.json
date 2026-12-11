@@ -1,0 +1,120 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:VO-{cost_code}-{effective_from}",
+ "creation": "2026-12-11 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "building",
+  "cost_code",
+  "effective_from",
+  "cb_revision",
+  "revised_quantity",
+  "revised_rate",
+  "revised_amount",
+  "sb_reason",
+  "reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "Building",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cost_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Cost Code",
+   "options": "Cost Code",
+   "reqd": 1
+  },
+  {
+   "description": "A dated adjustment against this Cost Code's budget, on top of the Bill of Quantities -- never an edit to a prior BOQ Item. See services/construction.py:current_budget().",
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_revision",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revised_quantity",
+   "fieldtype": "Float",
+   "label": "Revised Quantity",
+   "reqd": 1
+  },
+  {
+   "fieldname": "revised_rate",
+   "fieldtype": "Currency",
+   "label": "Revised Rate",
+   "options": "LKR",
+   "reqd": 1
+  },
+  {
+   "description": "revised_quantity x revised_rate -- the amount this variation adds to (or, if negative, removes from) the cost code's current budget. Computed on save, never entered by hand.",
+   "fieldname": "revised_amount",
+   "fieldtype": "Currency",
+   "label": "Revised Amount (Delta)",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_reason",
+   "fieldtype": "Section Break",
+   "label": "Reason"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Construction",
+ "name": "Variation Order",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "effective_from",
+ "sort_order": "DESC",
+ "states": []
+}
