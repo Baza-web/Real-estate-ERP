@@ -69,6 +69,7 @@ doctype_js = {
 	"Unit Booking": "public/js/unit_booking.js",
 	"Sale Contract": "public/js/sale_contract.js",
 	"Site Visit": "public/js/site_visit.js",
+	"FX Rate Source": "public/js/fx_rate_source.js",
 }
 
 # Svg Icons
@@ -306,6 +307,9 @@ scheduler_events = {
 		# in-app only this phase -- see services/reminders.py's own docstring
 		# for why WhatsApp/SMS aren't attempted yet.
 		"prime_estate.services.reminders.send_due_reminders",
+		# Phase 4b: today's LKR<->USD/EUR/GBP/AUD rates for the Project
+		# Dashboard's currency switcher -- see services/fx.py's own docstring.
+		"prime_estate.services.fx.refresh_rates",
 	],
 }
 

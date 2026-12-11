@@ -64,6 +64,23 @@ refused without a short retry. Default login for screenshots:
 editing a raw `public/js/*.bundle.js`) needs Node ≥24 on PATH (`/opt/node24/bin`, not the
 default `/opt/node22`) and `yarn` (`npm install -g yarn` if missing).
 
+**Outbound HTTP from bench/Python after a restart** (needed by anything that calls a live
+API, e.g. `services/fx.py`): `/etc/environment`'s `HTTPS_PROXY`/`https_proxy` bake in the
+agent-proxy's port from *this* container's first boot, but `su - frappe` (a login shell)
+re-applies that stale port from `/etc/environment` via PAM even if you pass a fresh
+`HTTPS_PROXY=...` on the same command line — and `requests`/urllib prefer the *lowercase*
+`https_proxy`, so overriding only the uppercase one still silently uses the stale port.
+Always override **both cases** together, and do it for every `su - frappe` invocation that
+makes an outbound call (console, `bench execute`, and the `bench serve` process itself —
+restart it too after a container restart, not just redis/mariadb):
+```bash
+REAL_PROXY=$(grep -o 'http://127.0.0.1:[0-9]*' <<< "$HTTPS_PROXY")  # this shell's own (correct) port
+su - frappe -c "HTTPS_PROXY=$REAL_PROXY https_proxy=$REAL_PROXY bash -c 'cd /home/frappe/frappe-bench && setsid nohup bench serve --port 8000 > /home/frappe/tmp_logs/bench_serve.log 2>&1 < /dev/null &'"
+```
+A `ProxyError`/`Connection refused` on port `44289` (or any port that doesn't match this
+root shell's own `$HTTPS_PROXY`) from inside a `bench execute`/console call is this, not a
+real network-allowlist problem.
+
 ## Current state (keep this section current — update it at the end of each phase)
 
 - **Phases 0–3g shipped**: catalogue, gallery, pricing, sales pipeline (bookings → contracts

@@ -34,13 +34,17 @@ What this sub-stage actually adds:
 `FX Rate Source` (Phase 1) already exists with a `source: Manual | API` field, but nothing
 ever populates the API side — rates are hand-entered. The owner asked for "exact value...
 from Google": Google's own FX box isn't a public API and scraping it is fragile and against
-its ToS, so this fetches from **Frankfurter** (European Central Bank reference rates, free,
-no key, no rate limit) instead — the same mid-market number Google's own widget shows,
-from an official source we're actually allowed to call.
+its ToS. The first candidate considered was **Frankfurter** (ECB reference rates, free, no
+key) — but ECB simply doesn't publish a Sri Lankan Rupee rate at all (it's not one of the
+~30 currencies ECB tracks), so Frankfurter can't give an LKR number no matter how it's
+called. This instead fetches from **open.er-api.com** (free, no key, no rate limit, updated
+daily, backed by a published open-data exchange-rate set that *does* include LKR) — the
+same kind of mid-market number Google's own widget shows, from a source that actually has
+the rate we need.
 
 - `services/fx.py`: `refresh_rates(currencies=["USD","EUR","GBP","AUD"])` — calls
-  Frankfurter, writes one `FX Rate Source` row per currency with `source="API"`,
-  `effective_from=today`.
+  `open.er-api.com/v6/latest/LKR`, writes one `FX Rate Source` row per currency with
+  `source="API"`, `effective_from=today`.
 - Daily `scheduler_events` entry (same pattern as reminders/invoicing).
 - `services/fx.py: convert(amount_lkr, to_currency)` — reads the latest rate via the
   existing `rates.get_fx_rate()`, used by the dashboard below.
