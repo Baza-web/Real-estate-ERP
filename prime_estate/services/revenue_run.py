@@ -94,7 +94,10 @@ def _allocate_unit_costs(building: str, total_estimated_cost) -> dict:
 	return {c.unit: flt(total_estimated_cost) * flt(c.transaction_price) / total_price for c in contracts}
 
 
-def _invoiced_to_date(sale_contract: str, as_of) -> float:
+def invoiced_to_date(sale_contract: str, as_of) -> float:
+	"""Sum of grand_total across this Sale Contract's submitted Sales
+	Invoices on or before `as_of` -- also used by the 5e reports (Contract
+	Asset/Liability, Revenue Reconciliation), not just this engine."""
 	rows = frappe.get_all(
 		"Sales Invoice",
 		filters={"sale_contract": sale_contract, "docstatus": 1, "posting_date": ["<=", as_of]},
@@ -132,19 +135,19 @@ def _append_line(doc, contract, building_percent_complete: float, estimated_unit
 	closing_revenue = max(closing_revenue, opening_revenue)
 	closing_cost = max(closing_cost, opening_cost)
 
-	invoiced_to_date = _invoiced_to_date(contract.sale_contract, as_of)
+	invoiced = invoiced_to_date(contract.sale_contract, as_of)
 
 	line = doc.append("lines", {})
 	line.revenue_contract = contract.name
 	line.estimated_unit_cost = estimated_unit_cost
-	line.invoiced_to_date = invoiced_to_date
+	line.invoiced_to_date = invoiced
 	line.opening_cumulative_revenue = opening_revenue
 	line.revenue_this_period = closing_revenue - opening_revenue
 	line.closing_cumulative_revenue = closing_revenue
 	line.opening_cumulative_cost_of_sales = opening_cost
 	line.cost_of_sales_this_period = closing_cost - opening_cost
 	line.closing_cumulative_cost_of_sales = closing_cost
-	line.contract_asset_liability_balance = invoiced_to_date - closing_revenue
+	line.contract_asset_liability_balance = invoiced - closing_revenue
 
 
 def _status_for(transaction_price, cumulative_revenue) -> str:
