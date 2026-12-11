@@ -130,6 +130,7 @@ fixtures = [
 					"Company-contract_liability_account",
 					"Company-invoice_lead_days",
 					"Sales Invoice-sale_contract",
+					"Account-is_construction_cost",
 				],
 			],
 		],

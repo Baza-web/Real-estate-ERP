@@ -52,6 +52,16 @@ def make_unit(project: str, project_product: str, suffix: str, **kwargs):
 	return doc
 
 
+def make_building(project: str, suffix: str, **kwargs):
+	doc = frappe.new_doc("Building")
+	doc.project = project
+	doc.building_name = f"Test Building {suffix}"
+	doc.building_type = kwargs.pop("building_type", "Tower")
+	doc.update(kwargs)
+	doc.insert(ignore_permissions=True)
+	return doc
+
+
 def make_gallery_item(project: str, suffix: str, **kwargs):
 	doc = frappe.new_doc("Gallery Item")
 	doc.project = project
