@@ -92,6 +92,7 @@ def setup():
 	_create_invoicing_demo_data()
 	_create_sales_access_demo_data(apartment, housing)
 	_create_construction_demo_data(apartment)
+	_create_procurement_demo_data(apartment)
 	_create_revenue_run_demo_data(apartment)
 	_create_commission_demo_data()
 	_create_sales_kpis_demo_data(housing)
@@ -1166,6 +1167,20 @@ def _ensure_construction_cost_account():
 	return doc.name
 
 
+def _ensure_supplier_group(group_name):
+	if frappe.db.exists("Supplier Group", group_name):
+		return group_name
+	frappe.get_doc(
+		{
+			"doctype": "Supplier Group",
+			"supplier_group_name": group_name,
+			"parent_supplier_group": "All Supplier Groups",
+			"is_group": 0,
+		}
+	).insert(ignore_permissions=True)
+	return group_name
+
+
 def _ensure_contractor(supplier_name):
 	if frappe.db.exists("Supplier", supplier_name):
 		return supplier_name
@@ -1174,7 +1189,7 @@ def _ensure_contractor(supplier_name):
 			"doctype": "Supplier",
 			"supplier_name": supplier_name,
 			"supplier_type": "Company",
-			"supplier_group": "Distributor",
+			"supplier_group": _ensure_supplier_group("Contractor"),
 		}
 	).insert(ignore_permissions=True)
 	return supplier_name
@@ -1293,6 +1308,74 @@ def _create_construction_demo_data(apartment):
 			"release_amount": flt(claim_1.retention_held) / 2,
 		}
 	).insert(ignore_permissions=True).submit()
+
+
+def _ensure_material_supplier(supplier_name):
+	if frappe.db.exists("Supplier", supplier_name):
+		return supplier_name
+	frappe.get_doc(
+		{
+			"doctype": "Supplier",
+			"supplier_name": supplier_name,
+			"supplier_type": "Company",
+			"supplier_group": _ensure_supplier_group("Material Supplier"),
+		}
+	).insert(ignore_permissions=True)
+	return supplier_name
+
+
+def _ensure_demo_item(item_code, *, item_group, uom):
+	if frappe.db.exists("Item", item_code):
+		return item_code
+	frappe.get_doc(
+		{
+			"doctype": "Item",
+			"item_code": item_code,
+			"item_group": item_group,
+			"stock_uom": uom,
+			"is_stock_item": 0,
+			"is_purchase_item": 1,
+			"is_sales_item": 0,
+		}
+	).insert(ignore_permissions=True)
+	return item_code
+
+
+def _create_procurement_demo_data(apartment):
+	"""Phase 7a: Procurement is desk-navigation-only (Supplier/Purchase
+	Order/RFQ already exist in ERPNext's own Buying module -- see
+	docs/PHASE7_PLAN.md) but needs at least one realistic Purchase Order so
+	the new Procurement workspace isn't empty on a fresh demo. Tagged to the
+	same Tower A building dimension _create_construction_demo_data() uses, so
+	it shows up next to that building's Progress Claims in the Commitment
+	Register.
+	"""
+	building = frappe.db.get_value("Building", {"project": apartment.name, "building_name": "Tower A"})
+	if not building or frappe.db.exists("Purchase Order", {"building": building}):
+		return
+
+	supplier = _ensure_material_supplier("Lanka Readymix Ltd")
+	item = _ensure_demo_item("Ready-Mix Concrete", item_group="Raw Material", uom="Cubic Meter")
+
+	po = frappe.get_doc(
+		{
+			"doctype": "Purchase Order",
+			"supplier": supplier,
+			"company": COMPANY,
+			"schedule_date": getdate(),
+			"building": building,
+			"items": [
+				{
+					"item_code": item,
+					"qty": 400,
+					"rate": 35_500,
+					"schedule_date": getdate(),
+				}
+			],
+		}
+	)
+	po.insert(ignore_permissions=True)
+	po.submit()
 
 
 def _ensure_channel_partner(partner_name, **fields):

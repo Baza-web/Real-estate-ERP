@@ -6,3 +6,6 @@ Pricing
 Sales Pipeline
 Revenue
 Construction
+Procurement
+Finance & Accounts
+Reports & Admin
