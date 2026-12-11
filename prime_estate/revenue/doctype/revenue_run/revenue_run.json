@@ -1,0 +1,144 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:REV-{building}-{period_end_date}",
+ "creation": "2026-12-11 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "building",
+  "period_end_date",
+  "cb_basics",
+  "percent_complete",
+  "cb_progress",
+  "total_estimated_cost",
+  "cost_incurred_to_date",
+  "sb_lines",
+  "lines",
+  "sb_postings",
+  "revenue_journal_entry",
+  "cost_of_sales_journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Building",
+   "options": "Building",
+   "reqd": 1
+  },
+  {
+   "description": "The cutoff date for this run -- percent-complete and cost-to-date are computed as-of this date, and revenue/cost-of-sales deltas cover every Revenue Contract on this building up to this run.",
+   "fieldname": "period_end_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Period End Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "cost_incurred_to_date / total_estimated_cost as of period_end_date. Set by services.revenue_run.generate(). Blank if the building has no Project Cost Estimate -- this run cannot be generated without one.",
+   "fieldname": "percent_complete",
+   "fieldtype": "Percent",
+   "label": "Percent Complete",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_progress",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_estimated_cost",
+   "fieldtype": "Currency",
+   "label": "Total Estimated Cost",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_incurred_to_date",
+   "fieldtype": "Currency",
+   "label": "Cost Incurred to Date",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_lines",
+   "fieldtype": "Section Break",
+   "label": "Contracts in this Run"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "options": "Revenue Run Line"
+  },
+  {
+   "fieldname": "sb_postings",
+   "fieldtype": "Section Break",
+   "label": "GL Postings"
+  },
+  {
+   "description": "Created by services.revenue_run.py on submit -- debits/credits the revenue leg (Income Account vs. Contract Liability/Contract Asset) for every line with a non-zero revenue_this_period. Cancelled and cleared on this Revenue Run's cancel.",
+   "fieldname": "revenue_journal_entry",
+   "fieldtype": "Link",
+   "label": "Revenue Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "description": "Created by services.revenue_run.py on submit -- debits Cost of Sales / credits Construction WIP for every line with a non-zero cost_of_sales_this_period. Cancelled and cleared on this Revenue Run's cancel.",
+   "fieldname": "cost_of_sales_journal_entry",
+   "fieldtype": "Link",
+   "label": "Cost of Sales Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue",
+ "name": "Revenue Run",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

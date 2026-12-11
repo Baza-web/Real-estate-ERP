@@ -1,0 +1,145 @@
+{
+ "actions": [],
+ "creation": "2026-12-11 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "revenue_contract",
+  "unit",
+  "method",
+  "transaction_price",
+  "estimated_unit_cost",
+  "invoiced_to_date",
+  "cb_balances",
+  "opening_cumulative_revenue",
+  "revenue_this_period",
+  "closing_cumulative_revenue",
+  "opening_cumulative_cost_of_sales",
+  "cost_of_sales_this_period",
+  "closing_cumulative_cost_of_sales",
+  "contract_asset_liability_balance"
+ ],
+ "fields": [
+  {
+   "fieldname": "revenue_contract",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Revenue Contract",
+   "options": "Revenue Contract",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fetch_from": "revenue_contract.unit",
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Unit",
+   "options": "Property Unit",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "revenue_contract.revenue_recognition_method",
+   "fieldname": "method",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Method",
+   "options": "Point in Time\nOver Time",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "revenue_contract.transaction_price",
+   "fieldname": "transaction_price",
+   "fieldtype": "Currency",
+   "label": "Transaction Price",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "This unit's share of its building's Project Cost Estimate -- see services/revenue_run.py.",
+   "fieldname": "estimated_unit_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Unit Cost",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "Sum of this contract's schedule rows whose Sales Invoice was posted on or before this run's period end date.",
+   "fieldname": "invoiced_to_date",
+   "fieldtype": "Currency",
+   "label": "Invoiced To Date",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_balances",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "opening_cumulative_revenue",
+   "fieldtype": "Currency",
+   "label": "Opening Cumulative Revenue",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "revenue_this_period",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Revenue This Period",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closing_cumulative_revenue",
+   "fieldtype": "Currency",
+   "label": "Closing Cumulative Revenue",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "opening_cumulative_cost_of_sales",
+   "fieldtype": "Currency",
+   "label": "Opening Cumulative Cost of Sales",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_of_sales_this_period",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Cost of Sales This Period",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closing_cumulative_cost_of_sales",
+   "fieldtype": "Currency",
+   "label": "Closing Cumulative Cost of Sales",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "invoiced_to_date - closing_cumulative_revenue: positive is a remaining Contract Liability, negative is a Contract Asset.",
+   "fieldname": "contract_asset_liability_balance",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Contract Asset / (Liability)",
+   "options": "LKR",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Revenue",
+ "name": "Revenue Run Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
