@@ -99,11 +99,21 @@ real network-allowlist problem.
 - **Phases 0–3g shipped**: catalogue, gallery, pricing, sales pipeline (bookings → contracts
   → invoicing → reminders), lead routing, Sri Lanka compliance module, buyer portal, 3D/2D
   Unit Explorer with sunlight-exposure estimate. 38 DocTypes, 108+ tests, all green.
-- **Phase 4 in progress**: per-project Sales Executive access (`services/sales_access.py`),
-  live FX rates (`services/fx.py`, Frankfurter API — *not* literally scraped from Google;
-  see `docs/PHASE4_PLAN.md` for why), a Project Dashboard desk page with a currency
-  switcher, and surfacing the (already-existing) `Gallery Item.video_url` field as a
-  walkthrough-video block on the Property Unit form.
+- **Phase 4 shipped**: per-project Sales Executive access (`services/sales_access.py`, a
+  "Manage Sales Access" button on Development Project, a dedicated Role backed by Frappe's
+  own `User Permission` mechanism — no manual filtering code); live FX rates
+  (`services/fx.py`, `open.er-api.com` — *not* Frankfurter, which doesn't publish LKR at
+  all, and *not* literally scraped from Google; see `docs/PHASE4_PLAN.md` for why — with a
+  daily scheduler refresh and a "Refresh Rates Now" button on FX Rate Source); a Project
+  Dashboard desk page (`project_catalogue/page/project_dashboard`) showing per-project
+  available/in-progress/sold unit counts and values with a currency switcher, click-through
+  to a pre-filtered Property Unit list; and a desk-only "Walkthrough & Photos" dashboard
+  block on the Property Unit form (`services/unit_media.py` +
+  `public/js/property_unit.js`) surfacing the unit's `Gallery Item` records with
+  `media_type: Video`/`status: Approved for Use` as an embedded player (YouTube iframe,
+  direct `<video>` for an mp4/webm/ogg URL, or a plain link as a last resort), plus its
+  approved photos — shows nothing when a unit has no approved media, never a broken embed.
+  137 tests, all green.
 - **Still open / recommended next** (see the Phase 4 conversation and `docs/PHASE3_PLAN.md`
   "Risks" sections for detail): Revenue Run (IFRS 15/SLFRS 15) is only a stub doctype
   (`Revenue Contract`) with no actual monthly recognition logic; cancellation/forfeiture and

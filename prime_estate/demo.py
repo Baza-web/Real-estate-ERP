@@ -83,6 +83,8 @@ def setup():
 	for project in (apartment, land, housing):
 		_create_gallery_items(project)
 
+	_create_unit_media_demo_data(apartment)
+
 	frappe.db.commit()
 	print("Demo data ready. Projects:", apartment.name, land.name, housing.name)
 	print("Visit /projects, /projects/<slug> and /explore/<slug> once the site is published.")
@@ -1060,6 +1062,92 @@ def _create_housing_products_and_units(project):
 			)
 		product.reload()
 		product.recompute_price()
+
+
+def _placeholder_mp4_bytes(label):
+	# Synthesized locally with ffmpeg's lavfi test sources -- no network call,
+	# unlike an external stock-video URL, so this also plays in a sandboxed
+	# browser-check with no outbound video host on the allowlist.
+	import subprocess
+	import tempfile
+
+	with tempfile.NamedTemporaryFile(suffix=".mp4") as tmp:
+		subprocess.run(
+			[
+				"ffmpeg",
+				"-f",
+				"lavfi",
+				"-i",
+				"testsrc=size=640x360:duration=3:rate=10",
+				"-f",
+				"lavfi",
+				"-i",
+				"anullsrc",
+				"-shortest",
+				"-y",
+				tmp.name,
+			],
+			check=True,
+			capture_output=True,
+		)
+		return tmp.read()
+
+
+def _create_unit_media_demo_data(project):
+	"""Phase 4d: give a couple of units unit-scoped Gallery Items (one Video,
+	a few Photos) so the Property Unit form's walkthrough block has something
+	real to show in a browser check."""
+	units = frappe.get_all(
+		"Property Unit", filters={"project": project.name, "active": 1}, order_by="name", limit_page_length=2
+	)
+	if not units:
+		return
+
+	for i, unit in enumerate(units):
+		if frappe.db.exists("Gallery Item", {"property_unit": unit.name}):
+			continue
+
+		video = frappe.new_doc("Gallery Item")
+		video.project = project.name
+		video.property_unit = unit.name
+		video.media_type = "Video"
+		video.source = "Own Photographer"
+		video.usage_rights = "Internal"
+		video.status = "Approved for Use"
+		video.is_hero = 1
+		video.insert(ignore_permissions=True)
+
+		video_file = save_file(
+			f"{unit.name}-demo-walkthrough.mp4",
+			_placeholder_mp4_bytes(unit.name),
+			"Gallery Item",
+			video.name,
+			is_private=0,
+		)
+		video.video_url = video_file.file_url
+		video.save(ignore_permissions=True)
+
+		for j in range(2):
+			photo = frappe.new_doc("Gallery Item")
+			photo.project = project.name
+			photo.property_unit = unit.name
+			photo.media_type = "Photo"
+			photo.source = "Own Photographer"
+			photo.usage_rights = "Internal"
+			photo.room_type = "Living" if j == 0 else "Kitchen"
+			photo.status = "Approved for Use"
+			photo.sort_order = j + 1
+			photo.insert(ignore_permissions=True)
+
+			file_doc = save_file(
+				f"{unit.name}-demo-unit-photo-{j}.jpg",
+				_placeholder_jpeg_bytes((201, 163, 75) if i == 0 else (60, 90, 70)),
+				"Gallery Item",
+				photo.name,
+				is_private=0,
+			)
+			photo.image = file_doc.file_url
+			photo.save(ignore_permissions=True)
 
 
 def _placeholder_jpeg_bytes(color):
