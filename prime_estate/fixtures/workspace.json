@@ -1,7 +1,7 @@
 [
  {
   "charts": [],
-  "content": "[{\"data\": {\"col\": 12, \"text\": \"<span class=\\\"h4\\\"><b>Reality Flow</b></span>\"}, \"id\": \"hubHeader01\", \"type\": \"header\"}, {\"data\": {\"col\": 12, \"text\": \"Use the modules in the left sidebar: Project Catalogue, Project Gallery, Development, Pricing, Sales Pipeline, Revenue, Construction, Sri Lanka.\"}, \"id\": \"hubPara0001\", \"type\": \"paragraph\"}]",
+  "content": "[{\"data\": {\"col\": 12, \"text\": \"<span class=\\\"h4\\\"><b>Reality Flow</b></span>\"}, \"id\": \"hubHeader01\", \"type\": \"header\"}, {\"data\": {\"col\": 12, \"text\": \"Use the modules in the left sidebar: Project Catalogue, Project Gallery, Development, Pricing, Sales Pipeline, Revenue, Construction, Procurement, Finance &amp; Accounts, Reports &amp; Admin, People, Sri Lanka -- or open the Group Dashboard above for a cross-project overview.\"}, \"id\": \"hubPara0001\", \"type\": \"paragraph\"}, {\"type\": \"shortcut\", \"data\": {\"col\": 3, \"shortcut_name\": \"Group Dashboard\"}, \"id\": \"gdSc01\"}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -26,7 +26,22 @@
   "restrict_to_domain": null,
   "roles": [],
   "sequence_id": 0.5,
-  "shortcuts": [],
+  "shortcuts": [
+   {
+    "color": "Blue",
+    "doc_view": null,
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Group Dashboard",
+    "link_to": "group-dashboard",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Page",
+    "url": null
+   }
+  ],
   "standard": 0,
   "title": "Reality Flow",
   "type": "Workspace"

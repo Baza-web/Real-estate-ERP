@@ -1,0 +1,15 @@
+{
+ "doctype": "Page",
+ "icon": "octicon octicon-dashboard",
+ "module": "Project Catalogue",
+ "name": "group-dashboard",
+ "page_name": "group-dashboard",
+ "roles": [
+  {"role": "Sales Manager"},
+  {"role": "Accounts Manager"},
+  {"role": "System Manager"}
+ ],
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "Group Dashboard"
+}

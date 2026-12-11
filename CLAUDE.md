@@ -171,6 +171,49 @@ Booking` for the customers involved too, not just the contracts.
   `development_project`) is stored as SQL `NULL` in this build, not `""` — a filter must
   match `field_value or ["in", ["", None]]`, never assume one convention. Bit both
   `services/sales_kpis.py` and `demo.py`'s idempotency check; fixed in both.
+- **Phase 7 shipped**: 7a desk navigation for three previously-implicit areas —
+  `Procurement` (Supplier/Purchase Order/Purchase Receipt, a `Supplier Group` fixture),
+  `Finance & Accounts`, and `Reports & Admin` workspaces, each with its own dedicated
+  `module.txt` module so it gets its own top-level app-sidebar silo instead of nesting
+  under an existing one (a Workspace's `module` field controls its URL nesting:
+  `/desk/<module-slug>/<workspace-name-slug>`). 7b installs the `hrms` app and adds a
+  `People` workspace (Employee/Attendance/Leave Application/Branch/Department); hrms
+  resolves a Leave Application's holiday calendar through a submitted `Holiday List
+  Assignment` doctype, not a plain field (`hrms/utils/holiday_list.py`), so
+  `demo.py:_ensure_holiday_list_assignment()` creates a `Holiday List` + a company-level
+  `Holiday List Assignment` before any demo Leave Application is submitted — without it,
+  submission throws `ValidationError: No Holiday List was found`. 7c Group Dashboard —
+  `services/group_dashboard.py`, the group-wide (all-projects) counterpart to Phase 4c's
+  per-project Project Dashboard: units sold, revenue recognised YTD, construction spend vs.
+  budget, commission payable outstanding, a revenue-vs-construction-spend bar chart, a Sales
+  Targets panel, and a Recent Activity feed — every aggregate reads through the doctypes
+  that already own that data (Revenue Run/Revenue Run Line, `services.revenue`,
+  `services.construction`, `services.commission`, `services.sales_kpis`), never
+  re-deriving the math. Restricted at the `Page.roles` level (Sales Manager/Accounts
+  Manager/System Manager only, explicitly excluding the scoped "Sales Executive" role)
+  because its aggregation reads across every project via `frappe.get_all()`, which does
+  **not** enforce Frappe's per-project User Permission filtering the way `frappe.get_list()`
+  does — a Sales Executive must never reach this page, since doing so would bypass the
+  Phase 4a project-scoping relied on everywhere else. 213 tests, all green.
+- **Frappe gotcha hit this phase — Workspace/Page routing, and fixture deletes don't
+  delete**: a Workspace whose name slugifies to the same route as a custom `frappe.pages[...]`
+  Page (both → e.g. `group-dashboard`) shadows the Page — visiting that URL always resolves
+  to the Workspace (just its header + shortcut tiles), and the real Page becomes
+  unreachable. Fix: never give a dashboard Page its own same-named standalone Workspace;
+  instead add it as a `"type": "Page"` shortcut inside an *existing* workspace (here, the
+  root "Reality Flow" workspace's own `content`/`shortcuts`), and it resolves at
+  `/desk/<the Page's own module-slug>/<page-name>` (e.g.
+  `/desk/project-catalogue/group-dashboard`), matching how Phase 4c's Project Dashboard
+  already resolves (`/desk/project-catalogue/project-dashboard`) — a bare `/desk/<page-name>`
+  is *not* the stable URL for a custom Page in this build. Separately: **removing an entry
+  from `fixtures/workspace.json` (or a module from `modules.txt`) does not delete the
+  already-synced Workspace/Module Def document from the site** — `bench migrate` only
+  upserts fixture rows, it never deletes a row dropped from the file. An abandoned
+  Workspace/Module Def keeps existing (and keeps shadowing routes) until explicitly deleted
+  with `frappe.delete_doc(..., force=True)`. Hit building Group Dashboard: a first attempt
+  gave it a dedicated "Group Dashboard" Workspace + Module Def, which was then reverted in
+  the fixture file, but the orphaned Workspace/Module Def docs kept silently shadowing the
+  real Page until deleted directly from the DB.
 - **Still open / recommended next** (see `docs/PHASE5_PLAN.md`'s "Risks" section and the
   Phase 4 conversation / `docs/PHASE3_PLAN.md` "Risks" sections for detail):
   cancellation/forfeiture and unit-transfer flows aren't built; the Explorer front-end
