@@ -139,7 +139,7 @@ fixtures = [
 			],
 		],
 	},
-	# All 6 module Workspaces + the "Reality Flow" hub, so a fresh site gets the
+	# All 8 module Workspaces + the "Reality Flow" hub, so a fresh site gets the
 	# same desk navigation instead of Frappe's bare auto-generated module list.
 	{
 		"doctype": "Workspace",
@@ -154,6 +154,8 @@ fixtures = [
 					"Development",
 					"Pricing",
 					"Sales Pipeline",
+					"Revenue",
+					"Construction",
 					"Sri Lanka",
 				],
 			],
