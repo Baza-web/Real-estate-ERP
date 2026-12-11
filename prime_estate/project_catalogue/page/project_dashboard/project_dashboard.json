@@ -1,0 +1,11 @@
+{
+ "doctype": "Page",
+ "icon": "octicon octicon-graph",
+ "module": "Project Catalogue",
+ "name": "project-dashboard",
+ "page_name": "project-dashboard",
+ "roles": [],
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "Project Dashboard"
+}

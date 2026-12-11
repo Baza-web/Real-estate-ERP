@@ -3,6 +3,10 @@ frappe.ui.form.on("Development Project", {
 		if (frm.is_new()) {
 			return;
 		}
+		frm.add_custom_button(__("View Dashboard"), () => {
+			frappe.route_options = { project: frm.doc.name };
+			frappe.set_route("project-dashboard");
+		});
 		frm.add_custom_button(__("Manage Sales Access"), () => {
 			frappe.call({
 				method: "prime_estate.services.sales_access.list_grants",

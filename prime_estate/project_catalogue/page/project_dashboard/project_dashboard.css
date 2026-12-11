@@ -1,0 +1,34 @@
+.pe-dashboard-card {
+	background: var(--card-bg, #fff);
+	border: 1px solid var(--border-color, #d1d8dd);
+	border-radius: 6px;
+	padding: 16px 20px;
+	margin-bottom: 20px;
+	transition: box-shadow 0.15s ease-in-out;
+}
+
+.pe-dashboard-card:hover {
+	box-shadow: var(--shadow-base, 0 1px 3px rgba(0, 0, 0, 0.15));
+}
+
+.pe-dashboard-card-label {
+	font-size: 12px;
+	text-transform: uppercase;
+	color: var(--text-muted, #8d99a6);
+	letter-spacing: 0.03em;
+}
+
+.pe-dashboard-card-count {
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.pe-dashboard-card-value {
+	font-size: 14px;
+	color: var(--text-muted, #8d99a6);
+}
+
+.pe-dashboard-row:hover {
+	background: var(--bg-light-gray, #f5f7fa);
+}
