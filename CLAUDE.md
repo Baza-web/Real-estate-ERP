@@ -94,6 +94,23 @@ A `ProxyError`/`Connection refused` on port `44289` (or any port that doesn't ma
 root shell's own `$HTTPS_PROXY`) from inside a `bench execute`/console call is this, not a
 real network-allowlist problem.
 
+**`bench console < script.py` is an IPython REPL fed via stdin** — a `for`/`if` block needs
+an explicit trailing blank line after its indented body or IPython hangs on a `...:`
+continuation prompt and silently drops/reorders later statements, including inside nested
+loops. For anything beyond a one-liner, prefer `bench execute <dotted.path.to.a.function>`
+against a real `def run():` written into a throwaway module under the app's own package
+(`apps/prime_estate/prime_estate/_tmp_x.py`, deleted afterwards) — it has no blank-line
+footgun and its stdout isn't line-wrapped/truncated the way a long console session's is.
+
+**Cancelling/deleting a Sale Contract does not touch its Unit Booking.** `sale_contract.
+on_cancel()` calls `unit_status.release_to_available()` on the *unit* but leaves the
+originating `Unit Booking` doc sitting there, still `status: "Booked"`. If that unit is
+later reused by `_ensure_unit_booking()` (demo data, a retried script, …), its per-unit dedup
+(`filters={"unit": unit, "status": ["!=", "Cancelled"]}`) finds that stale booking and hands
+back *its* customer — silently, regardless of which customer the caller actually asked for.
+Cleaning up demo/test data that created Sale Contracts must explicitly delete every `Unit
+Booking` for the customers involved too, not just the contracts.
+
 ## Current state (keep this section current — update it at the end of each phase)
 
 - **Phases 0–3g shipped**: catalogue, gallery, pricing, sales pipeline (bookings → contracts
@@ -114,12 +131,26 @@ real network-allowlist problem.
   direct `<video>` for an mp4/webm/ogg URL, or a plain link as a last resort), plus its
   approved photos — shows nothing when a unit has no approved media, never a broken embed.
   137 tests, all green.
-- **Still open / recommended next** (see the Phase 4 conversation and `docs/PHASE3_PLAN.md`
-  "Risks" sections for detail): Revenue Run (IFRS 15/SLFRS 15) is only a stub doctype
-  (`Revenue Contract`) with no actual monthly recognition logic; cancellation/forfeiture and
-  unit-transfer flows aren't built; construction cost control and commissions aren't built;
-  Phase 3a–3f (real architect floor plans replacing the Phase 0 placeholder) is gated on
-  the business actually having IFC/DXF/GLB files per project, not on code.
+- **Phase 5 shipped**: IFRS 15/SLFRS 15 revenue recognition. `Project Cost Estimate`
+  (dated-lookup doctype, one per Building) backs `services/revenue.cost_incurred_to_date()`,
+  which sums every `is_construction_cost`-flagged GL account's non-cancelled debits for a
+  building as of a date. `Revenue Contract` gained `revenue_recognition_method` ("Over Time"
+  / "Point in Time"), `legal_basis_note`, `status`. `services/revenue_run.py` computes,
+  per Building per run, each contract's revenue-this-period (Over Time: percent-complete ×
+  transaction price; Point in Time: full balance at handover, nothing before) and splits the
+  post-submit journal entry into Contract Asset/Contract Liability based on `invoiced_to_date`
+  vs. `cumulative_revenue_recognized` — a `Revenue Run` doctype drives it with a desk button,
+  idempotent per building/period. Three Query Reports under the `Revenue` workspace:
+  *Revenue Waterfall* (revenue/cost-of-sales/gross-profit by building/month), *Contract
+  Asset vs Liability* (per-contract balance + classification), *Revenue Reconciliation*
+  (ties a run's postings back to its GL Journal Entry). 164 tests, all green.
+- **Still open / recommended next** (see `docs/PHASE5_PLAN.md`'s "Risks" section and the
+  Phase 4 conversation / `docs/PHASE3_PLAN.md` "Risks" sections for detail):
+  cancellation/forfeiture and unit-transfer flows aren't built; construction cost control
+  (BOQ/Progress Claims — Phase 5's demo data hand-posts a single cost Journal Entry to stand
+  in for this) and commissions aren't built; Phase 3a–3f (real architect floor plans
+  replacing the Phase 0 placeholder) is gated on the business actually having IFC/DXF/GLB
+  files per project, not on code.
 - **Hosting**: `realty.baza-boutique.com` (frontend) and `realtyos.baza-boutique.com`
   (backend) DNS A records point at the existing Hostinger VPS (`189.105.51.159`, which
   already hosts another site via the same Traefik reverse proxy — multi-domain is fine). The

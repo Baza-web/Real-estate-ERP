@@ -27,12 +27,22 @@ import json
 import random
 
 import frappe
-from frappe.utils import add_months, add_to_date, flt, getdate, now_datetime
+from frappe.utils import add_months, add_to_date, flt, getdate, now_datetime, today
 from frappe.utils.file_manager import save_file
 from PIL import Image
 
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
-from prime_estate.services import booking, invoicing, portal, pricing, reminders, sales_access
+from prime_estate.services import (
+	booking,
+	invoicing,
+	portal,
+	pricing,
+	reminders,
+	revenue,
+	revenue_run,
+	sales_access,
+	unit_status,
+)
 
 COMPANY = "Prime Estate Demo Pvt Ltd"
 
@@ -78,6 +88,7 @@ def setup():
 	_create_lead_source_demo_data()
 	_create_invoicing_demo_data()
 	_create_sales_access_demo_data(apartment, housing)
+	_create_revenue_run_demo_data(apartment)
 	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
@@ -843,6 +854,217 @@ def _create_sales_access_demo_data(*projects):
 		frappe.set_user(as_user)
 
 
+def _create_revenue_run_demo_data(apartment):
+	"""Phase 5f: exercises services/revenue_run.py end-to-end against YOLO
+	Residencies' Tower A -- a Project Cost Estimate, hand-posted
+	construction-cost Journal Entries (simulating pre-Phase-6 manual cost
+	entry; a real Progress Claim will produce the same GL shape once the
+	Construction module exists), four more sold Tower A units mixing Over
+	Time/Point in Time and invoiced/not-yet-invoiced schedule rows (so the
+	Phase 5e reports show a real Contract Asset *and* a real Contract
+	Liability, not just one), and one generated-and-submitted demo Revenue
+	Run -- the Phase 5d/5e browser-checks' own data, made reproducible.
+	"""
+	building = frappe.db.get_value("Building", {"project": apartment.name, "building_name": "Tower A"})
+	if not building:
+		return
+
+	if not frappe.db.exists("Project Cost Estimate", {"building": building}):
+		frappe.get_doc(
+			{
+				"doctype": "Project Cost Estimate",
+				"building": building,
+				"effective_from": apartment.launch_date,
+				"total_estimated_cost": 500_000_000,
+				"notes": "Demo estimate -- architect's pre-construction budget for Tower A, excluding land.",
+			}
+		).insert(ignore_permissions=True)
+
+	cost_account = _ensure_construction_cost_account()
+	if not revenue.cost_incurred_to_date(building, today()):
+		# Dated within the current year, not against apartment.launch_date --
+		# _ensure_fiscal_year() only ever creates a Fiscal Year for today's
+		# year (no Setup Wizard means no Fiscal Year at all otherwise), so an
+		# older/earlier-dated entry would fail Frappe's own "Date is not in
+		# any active Fiscal Year" check.
+		_post_construction_cost_je(cost_account, building, 220_000_000, add_months(getdate(), -10))
+		_post_construction_cost_je(cost_account, building, 90_000_000, add_months(getdate(), -4))
+
+	# A contract already on this building before 5f ran (e.g. Kasun's, from
+	# _create_sales_pipeline_demo_data) needs a recognition method too --
+	# compute() throws rather than guess one for a contract left blank.
+	for name in frappe.get_all(
+		"Revenue Contract",
+		filters={"building": building, "revenue_recognition_method": ["in", ["", None]]},
+		pluck="name",
+	):
+		frappe.db.set_value(
+			"Revenue Contract",
+			name,
+			{
+				"revenue_recognition_method": "Over Time",
+				"legal_basis_note": "Demo default -- an enforceable right to payment for work completed to date.",
+			},
+		)
+
+	units = frappe.get_all(
+		"Property Unit",
+		filters={"building": building, "status": "Available"},
+		order_by="name",
+		pluck="name",
+		limit_page_length=4,
+	)
+	if len(units) < 4:
+		return
+
+	interest_free_plan = "1% Monthly Interest-free (36mo)"
+	full_payment_plan = "Full Payment on Signing"
+
+	# Over Time, but paid in full on signing -> invoiced-to-date (100% of
+	# price) runs well ahead of this period's recognised revenue (percent-
+	# complete x price) -> a Contract Liability.
+	liability_booking = _ensure_unit_booking(
+		units[0],
+		customer_name="Demo Buyer - Senali Dissanayake",
+		channel_partner="Shanika Fernando",
+		payment_plan_template=full_payment_plan,
+		booking_fee_amount=400000,
+		kyc=dict(full_name="Senali Dissanayake", nic_or_passport="887654321V", address="21 Ward Place, Colombo 07"),
+		progress_to="Booked",
+	)
+	liability_contract = _ensure_sale_contract(liability_booking, full_payment_plan, "senali.dissanayake.demo@example.com")
+	frappe.db.set_value(
+		"Revenue Contract",
+		f"RC-{liability_contract.name}",
+		{
+			"revenue_recognition_method": "Over Time",
+			"legal_basis_note": "Over Time -- enforceable right to payment for work completed to date.",
+		},
+	)
+
+	# Over Time, contract_date pushed past invoicing's lead-day window ->
+	# nothing invoiced yet -> this period's recognised revenue runs ahead of
+	# invoiced-to-date -> a Contract Asset.
+	asset_booking = _ensure_unit_booking(
+		units[1],
+		customer_name="Demo Buyer - Dulanjali Rathnayake",
+		channel_partner="Shanika Fernando",
+		payment_plan_template=interest_free_plan,
+		booking_fee_amount=300000,
+		kyc=dict(full_name="Dulanjali Rathnayake", nic_or_passport="934567812V", address="8 Thurstan Road, Colombo 03"),
+		progress_to="Booked",
+	)
+	asset_contract = _ensure_sale_contract(
+		asset_booking, interest_free_plan, "dulanjali.rathnayake.demo@example.com", contract_date=add_months(getdate(), 2)
+	)
+	frappe.db.set_value(
+		"Revenue Contract",
+		f"RC-{asset_contract.name}",
+		{
+			"revenue_recognition_method": "Over Time",
+			"legal_basis_note": "Over Time -- contract signed, first instalment not yet due.",
+		},
+	)
+
+	# Point in Time, walked all the way to Handed Over -> recognises its full
+	# balance this run regardless of how little has been invoiced.
+	handed_over_booking = _ensure_unit_booking(
+		units[2],
+		customer_name="Demo Buyer - Chamara Bandara",
+		channel_partner="Shanika Fernando",
+		payment_plan_template=full_payment_plan,
+		booking_fee_amount=500000,
+		kyc=dict(full_name="Chamara Bandara", nic_or_passport="801234567V", address="14 Fife Road, Colombo 05"),
+		progress_to="Booked",
+	)
+	handed_over_contract = _ensure_sale_contract(handed_over_booking, full_payment_plan, "chamara.bandara.demo@example.com")
+	frappe.db.set_value(
+		"Revenue Contract",
+		f"RC-{handed_over_contract.name}",
+		{
+			"revenue_recognition_method": "Point in Time",
+			"legal_basis_note": "Point in Time -- recognised in full at handover (deed registration).",
+		},
+	)
+	if frappe.db.get_value("Property Unit", units[2], "status") == "Agreement Signed":
+		unit_status.transition(units[2], "Registered", "Sale Contract", handed_over_contract.name)
+		unit_status.transition(units[2], "Handed Over", "Sale Contract", handed_over_contract.name)
+
+	# Point in Time, still short of handover -> this run recognises nothing
+	# for it at all (Pending Computation) -- the "no double-posting" branch's
+	# mirror image, nothing posted yet rather than already fully posted.
+	pending_booking = _ensure_unit_booking(
+		units[3],
+		customer_name="Demo Buyer - Ishara Gunasekara",
+		channel_partner="Shanika Fernando",
+		payment_plan_template=full_payment_plan,
+		booking_fee_amount=500000,
+		kyc=dict(full_name="Ishara Gunasekara", nic_or_passport="912233445V", address="3 Reid Avenue, Colombo 07"),
+		progress_to="Booked",
+	)
+	pending_contract = _ensure_sale_contract(pending_booking, full_payment_plan, "ishara.gunasekara.demo@example.com")
+	frappe.db.set_value(
+		"Revenue Contract",
+		f"RC-{pending_contract.name}",
+		{
+			"revenue_recognition_method": "Point in Time",
+			"legal_basis_note": "Point in Time -- not yet handed over, nothing recognised.",
+		},
+	)
+
+	invoicing.generate_due_invoices()
+
+	run_name = frappe.db.get_value("Revenue Run", {"building": building, "period_end_date": today()})
+	if not run_name:
+		run_name = revenue_run.generate(building, today())
+	run = frappe.get_doc("Revenue Run", run_name)
+	if run.docstatus == 0:
+		run.submit()
+
+
+def _ensure_construction_cost_account():
+	"""A single is_construction_cost-flagged account for all of Tower A's
+	demo construction spend -- the real Construction module (Phase 6) will
+	post against several (materials, labour, ...); one is enough here since
+	services/revenue.py sums across every such account regardless of count."""
+	account_name = "Construction Costs - Demo"
+	abbr = frappe.db.get_value("Company", COMPANY, "abbr")
+	full_name = f"{account_name} - {abbr}"
+	if frappe.db.exists("Account", full_name):
+		return full_name
+
+	parent = frappe.db.get_value("Account", {"company": COMPANY, "account_name": "Direct Expenses", "is_group": 1})
+	doc = frappe.new_doc("Account")
+	doc.account_name = account_name
+	doc.company = COMPANY
+	doc.parent_account = parent
+	doc.is_group = 0
+	doc.account_type = "Cost of Goods Sold"
+	doc.account_currency = frappe.db.get_value("Company", COMPANY, "default_currency")
+	doc.is_construction_cost = 1
+	doc.insert(ignore_permissions=True)
+	return doc.name
+
+
+def _post_construction_cost_je(cost_account, building, amount, posting_date):
+	# A plain cash contra, not the default Payable account -- Creditors -
+	# PEDPL is a Receivable/Payable account and would need a real Supplier
+	# party on each row, which this hand-posted demo entry has no reason to
+	# invent. "Paid in cash" is as good a simplification as any for pre-
+	# Phase-6 manual cost entry -- the Construction module's own Progress
+	# Claims will produce a proper Payable-with-Supplier GL shape instead.
+	cash_account = frappe.db.get_value("Company", COMPANY, "default_cash_account")
+	je = frappe.new_doc("Journal Entry")
+	je.voucher_type = "Journal Entry"
+	je.company = COMPANY
+	je.posting_date = posting_date
+	je.user_remark = f"Demo construction cost -- Tower A progress claim as of {posting_date}."
+	je.append("accounts", {"account": cost_account, "debit_in_account_currency": amount, "building": building})
+	je.append("accounts", {"account": cash_account, "credit_in_account_currency": amount, "building": building})
+	je.insert(ignore_permissions=True)
+	je.submit()
+
+
 def _ensure_channel_partner(partner_name, **fields):
 	if frappe.db.exists("Channel Partner", partner_name):
 		return frappe.get_doc("Channel Partner", partner_name)
@@ -950,11 +1172,18 @@ def _ensure_unit_booking(
 	return doc
 
 
-def _ensure_sale_contract(unit_booking, payment_plan_template, contact_email):
+def _ensure_sale_contract(unit_booking, payment_plan_template, contact_email, contract_date=None):
 	"""Phase 2c: carries a Booked Unit Booking the rest of the way -- a
 	submitted Sale Contract, the unit at Agreement Signed, its Revenue
 	Contract stub, and portal access granted so /my-units -> /orders/<name>
-	has a real monthly schedule to show."""
+	has a real monthly schedule to show.
+
+	contract_date defaults to today (the doctype's own default) -- Phase 5f
+	backdates/forward-dates it for some demo contracts so their payment
+	schedule rows land on either side of invoicing's lead-day window, giving
+	the new revenue reports a real not-yet-invoiced row to show, not just
+	invoiced ones.
+	"""
 	existing = frappe.get_all(
 		"Sale Contract",
 		filters={"unit_booking": unit_booking.name, "docstatus": ["!=", 2]},
@@ -987,6 +1216,8 @@ def _ensure_sale_contract(unit_booking, payment_plan_template, contact_email):
 	doc.unit_booking = unit_booking.name
 	doc.agreed_price = unit.list_price
 	doc.payment_plan_template = payment_plan_template
+	if contract_date:
+		doc.contract_date = contract_date
 	doc.insert(ignore_permissions=True)
 	doc.submit()
 
