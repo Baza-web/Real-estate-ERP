@@ -1,0 +1,30 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<div class="prime-estate-project-detail">
+	<h1>{{ project.project_name }}</h1>
+	<p>{{ project.city or "" }} &middot; {{ project.project_type }} &middot; {{ project.status }}</p>
+	{% if project.price_from %}<p>From LKR {{ "{:,.0f}".format(project.price_from) }}</p>{% endif %}
+	{% if project.short_description %}<p>{{ project.short_description }}</p>{% endif %}
+
+	<h2>Products</h2>
+	<ul>
+		{% for product in products %}
+		<li>
+			{{ product.product_name }} — LKR {{ "{:,.0f}".format(product.price_from or 0) }}
+			({{ product.available_units }} of {{ product.total_units }} available)
+		</li>
+		{% endfor %}
+	</ul>
+
+	<h2>Gallery</h2>
+	<div class="row">
+		{% for item in hero_media %}
+		<div class="col-md-3">
+			<img src="{{ item.image }}" alt="{{ item.title or project.project_name }}" style="width:100%;">
+			{% if item.disclaimer %}<p class="text-muted"><small>{{ item.disclaimer }}</small></p>{% endif %}
+		</div>
+		{% endfor %}
+	</div>
+</div>
+{% endblock %}

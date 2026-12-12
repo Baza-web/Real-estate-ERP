@@ -1,0 +1,43 @@
+name: prime_estate CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone frappe_docker
+        run: git clone --depth 1 https://github.com/frappe/frappe_docker /tmp/frappe_docker
+
+      - name: Build image with frappe/erpnext/hrms (version-16)
+        run: |
+          APPS_JSON_BASE64=$(base64 -w0 docker/apps.json)
+          docker build \
+            --build-arg=FRAPPE_PATH=https://github.com/frappe/frappe \
+            --build-arg=FRAPPE_BRANCH=version-16 \
+            --build-arg=APPS_JSON_BASE64=$APPS_JSON_BASE64 \
+            --tag=prime-estate:ci \
+            --file=/tmp/frappe_docker/images/layered/Containerfile \
+            /tmp/frappe_docker
+
+      - name: Bring up stack, install prime_estate, run tests
+        run: |
+          docker compose -f /tmp/frappe_docker/pwd.yml up -d
+          # Mount our app source and swap in the image built above, then:
+          docker compose -f /tmp/frappe_docker/pwd.yml exec -T backend \
+            bench get-app prime_estate /home/frappe/frappe-bench/apps/prime_estate || true
+          docker compose -f /tmp/frappe_docker/pwd.yml exec -T backend \
+            bench --site prime-estate.localhost install-app prime_estate
+          docker compose -f /tmp/frappe_docker/pwd.yml exec -T backend \
+            bench --site prime-estate.localhost execute prime_estate.demo.setup
+          docker compose -f /tmp/frappe_docker/pwd.yml exec -T backend \
+            bench --site prime-estate.localhost run-tests --app prime_estate
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f /tmp/frappe_docker/pwd.yml down -v

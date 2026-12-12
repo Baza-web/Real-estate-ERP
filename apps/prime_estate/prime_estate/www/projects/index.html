@@ -1,0 +1,23 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<div class="prime-estate-project-list">
+	<h1>Projects</h1>
+	<div class="row">
+		{% for project in projects %}
+		<div class="col-md-4">
+			<a href="/projects/{{ project.slug }}" class="prime-estate-project-card">
+				<h3>{{ project.project_name }}</h3>
+				<p>{{ project.city or "" }} &middot; {{ project.project_type }} &middot; {{ project.status }}</p>
+				{% if project.price_from %}
+				<p>From LKR {{ "{:,.0f}".format(project.price_from) }}</p>
+				{% endif %}
+				{% if project.tagline %}<p class="text-muted">{{ project.tagline }}</p>{% endif %}
+			</a>
+		</div>
+		{% else %}
+		<p>No published projects yet.</p>
+		{% endfor %}
+	</div>
+</div>
+{% endblock %}
