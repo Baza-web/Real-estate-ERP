@@ -34,7 +34,10 @@ required_apps = ["erpnext"]
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/prime_estate/css/prime_estate.css"
+# Phase 9d: shared desk-only CSS (Property Unit media grid, Sale Contract
+# higher-stakes button styling) -- kept separate from prime_estate.css,
+# which is the public/portal site's own theme.
+app_include_css = "/assets/prime_estate/css/desk.css"
 # app_include_js = "/assets/prime_estate/js/prime_estate.js"
 
 # include js, css files in header of web template
@@ -136,6 +139,8 @@ fixtures = [
 					"Company-cost_of_sales_account",
 					"Company-construction_wip_account",
 					"Company-contract_asset_account",
+					"Company-default_forfeiture_percentage",
+					"Company-forfeited_income_account",
 				],
 			],
 		],

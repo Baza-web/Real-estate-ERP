@@ -61,16 +61,27 @@ frappe.ui.form.on("Sale Contract", {
 		// submitting *is* the approval step (services/cancellation.py), so
 		// staff should see the computed forfeiture/refund split on the full
 		// form before deciding to submit it.
+		// Phase 9d: this and Transfer Unit below are higher-stakes than
+		// Grant Portal Access/Record Payment on the same form, but used to
+		// render with identical button styling and no confirmation step --
+		// give them a distinct look and a frappe.confirm() first, same as
+		// Commission Entry's "Mark Paid".
 		frm.add_custom_button(__("Cancel Contract"), () => {
-			frappe.new_doc("Contract Cancellation", { sale_contract: frm.doc.name });
-		});
+			frappe.confirm(
+				__("This opens a new Contract Cancellation for {0}. Continue?", [frm.doc.name]),
+				() => frappe.new_doc("Contract Cancellation", { sale_contract: frm.doc.name })
+			);
+		}).addClass("pe-desk-btn-high-stakes");
 
 		// Phase 8c: same reasoning as Cancel Contract above -- opens a fresh
 		// Unit Transfer form pre-filled with this contract (from_unit fetches
 		// itself from sale_contract.unit) rather than submitting straight
 		// away, so staff pick the destination unit/price on the full form.
 		frm.add_custom_button(__("Transfer Unit"), () => {
-			frappe.new_doc("Unit Transfer", { sale_contract: frm.doc.name });
-		});
+			frappe.confirm(
+				__("This opens a new Unit Transfer for {0}. Continue?", [frm.doc.name]),
+				() => frappe.new_doc("Unit Transfer", { sale_contract: frm.doc.name })
+			);
+		}).addClass("pe-desk-btn-high-stakes");
 	},
 });

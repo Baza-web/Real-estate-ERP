@@ -22,3 +22,16 @@
 .pe-chart {
 	margin-top: 10px;
 }
+
+/* Phase 9d: at tablet width the chart (col-sm-7) and Sales Targets panel
+   (col-sm-5) crowd each other -- stack them full-width instead. Manager-
+   only page, so this is a basic breakpoint, not a full mobile pass. */
+@media screen and (max-width: 991px) {
+	.pe-group-dashboard [class*="col-sm-"] {
+		width: 100%;
+		max-width: 100%;
+		flex: 0 0 100%;
+		float: none;
+		margin-bottom: 15px;
+	}
+}

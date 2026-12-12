@@ -23,10 +23,13 @@ frappe.ui.form.on("Property Unit", {
 		// Phase 6d: same "Generate" + reload idiom as Commission Entry's
 		// Approve/Mark Paid buttons. The field itself (qr_code, Attach
 		// Image) renders the result -- nothing custom to draw here.
+		// Phase 9d: it used to succeed silently (only the field reload as
+		// feedback) unlike every other button on this form -- add a toast.
 		frm.add_custom_button(__("Generate QR Code"), () => {
 			frappe.call({
 				method: "prime_estate.services.unit_qr.generate_unit_qr",
 				args: { unit: frm.doc.name },
+				freeze: true,
 				callback(r) {
 					if (!r.message) {
 						frappe.msgprint(
@@ -36,6 +39,7 @@ frappe.ui.form.on("Property Unit", {
 						);
 						return;
 					}
+					frappe.show_alert({ message: __("QR code generated."), indicator: "green" });
 					frm.reload_doc();
 				},
 			});
@@ -43,18 +47,15 @@ frappe.ui.form.on("Property Unit", {
 	},
 });
 
-const VIDEO_FRAME_STYLE =
-	"width:100%;max-width:480px;height:270px;border-radius:6px;display:block;";
-
 function build_media_html(media) {
 	const videos_html = media.videos
-		.map((video) => `<div style="margin-bottom:10px;">${embed_for(video.video_url)}</div>`)
+		.map((video) => `<div class="pe-desk-media-videos">${embed_for(video.video_url)}</div>`)
 		.join("");
 	const photos_html = media.photos.length
-		? `<div style="display:flex;flex-wrap:wrap;gap:8px;">${media.photos
+		? `<div class="pe-desk-media-photos">${media.photos
 				.map(
 					(photo) =>
-						`<img src="${frappe.utils.escape_html(photo.image)}" style="width:110px;height:80px;object-fit:cover;border-radius:6px;">`,
+						`<img src="${frappe.utils.escape_html(photo.image)}" class="pe-desk-media-photo">`,
 				)
 				.join("")}</div>`
 		: "";
@@ -67,10 +68,10 @@ function embed_for(video_url) {
 	}
 	const youtube_id = extract_youtube_id(video_url);
 	if (youtube_id) {
-		return `<iframe src="https://www.youtube.com/embed/${youtube_id}" frameborder="0" allowfullscreen style="${VIDEO_FRAME_STYLE}"></iframe>`;
+		return `<iframe src="https://www.youtube.com/embed/${youtube_id}" frameborder="0" allowfullscreen class="pe-desk-media-video-frame"></iframe>`;
 	}
 	if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(video_url)) {
-		return `<video src="${frappe.utils.escape_html(video_url)}" controls style="${VIDEO_FRAME_STYLE}"></video>`;
+		return `<video src="${frappe.utils.escape_html(video_url)}" controls class="pe-desk-media-video-frame"></video>`;
 	}
 	return `<a href="${frappe.utils.escape_html(video_url)}" target="_blank" rel="noopener">${__("Open walkthrough video")}</a>`;
 }

@@ -32,3 +32,16 @@
 .pe-dashboard-row:hover {
 	background: var(--bg-light-gray, #f5f7fa);
 }
+
+/* Phase 9d: at tablet width three col-sm-4 status cards crowd each other --
+   drop to two per row instead of stacking all the way to one-per-row
+   (that's already Bootstrap's own sub-768px behavior). Manager/Sales-
+   Executive page, so this is a basic breakpoint, not a full mobile pass. */
+@media screen and (min-width: 768px) and (max-width: 991px) {
+	.pe-dashboard-content .row > [class*="col-sm-"] {
+		width: 50%;
+		max-width: 50%;
+		flex: 0 0 50%;
+		margin-bottom: 15px;
+	}
+}

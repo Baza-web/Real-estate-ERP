@@ -1,0 +1,46 @@
+/* Phase 9d: desk-only styling. Keep this separate from prime_estate.css
+   (the public/portal site theme) -- different audience, different
+   constraints (desktop-first, Frappe's own form chrome). */
+
+/* Property Unit form's "Walkthrough & Photos" dashboard block (Phase 4d,
+   services/unit_media.py + public/js/property_unit.js). Was inline
+   style= attributes on every img/video/iframe; factored out so a future
+   form adding a media grid doesn't duplicate it. */
+.pe-desk-media-videos {
+	margin-bottom: 10px;
+}
+
+.pe-desk-media-video-frame {
+	width: 100%;
+	max-width: 480px;
+	height: 270px;
+	border-radius: 6px;
+	display: block;
+}
+
+.pe-desk-media-photos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pe-desk-media-photo {
+	width: 110px;
+	height: 80px;
+	object-fit: cover;
+	border-radius: 6px;
+}
+
+/* Sale Contract form (Phase 8b/8c): Cancel Contract / Transfer Unit are
+   higher-stakes than Grant Portal Access / Record Payment on the same
+   form -- give them a visually distinct, outline/danger-adjacent look
+   instead of the default button styling all four currently share. */
+.pe-desk-btn-high-stakes {
+	color: #c0392b;
+	border-color: #c0392b !important;
+}
+
+.pe-desk-btn-high-stakes:hover {
+	color: #fff;
+	background: #c0392b;
+}
