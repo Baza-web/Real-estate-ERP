@@ -248,12 +248,66 @@ Booking` for the customers involved too, not just the contracts.
   Bank/Cash row throws `"Party Type and Party can only be set for Receivable / Payable
   account"` (hit building the cancellation refund leg, which doesn't need party tracking since
   it's a plain cash credit, not an invoice reconciliation).
+- **Phase 9 shipped**: the user-requested UI/UX pass across all four surfaces, per
+  `docs/PHASE9_PLAN.md`. 9a public website — lead-capture form, filters, shared
+  `templates/includes/{nav,footer}.html` partials, mobile fixes. 9b 3D/2D Unit Explorer —
+  floor/unit picker, enquiry CTA, a status-color legend, mobile fixes. 9c buyer portal —
+  mobile-friendly payment schedule (scroll-fade + "swipe to see more" hint on
+  `.pe-table-wrap`), a support contact line (`services/portal._support_contact()`, sourced
+  from Company's own standard `phone_no`/`email` fields, not a new Custom Field), a per-row
+  `overdue` flag on the payment schedule (past-due + still-unpaid), the unit's approved hero
+  photo on `/my-units` cards (`services/portal._unit_hero_photo()`, same curated-query
+  discipline as `services.unit_media.get_unit_media()` but a direct query since a Website
+  User buyer has no desk permission to reach that whitelisted endpoint), and a breadcrumb +
+  restyled summary on `/orders/<name>`. 9d desk — Contract Cancellation/Unit Transfer
+  shortcuts added to the Sales Pipeline workspace (previously reachable only via a Sale
+  Contract form button or manual search) grouped into labeled Pipeline/Post-Sale/Reports
+  sub-sections; Cancel Contract/Transfer Unit get a distinct outline style + a
+  `frappe.confirm()` step (previously identical styling and no confirmation as
+  Grant Portal Access/Record Payment on the same form); a success toast on Generate QR Code;
+  the Property Unit media grid's inline `style=` attributes factored into a shared
+  `public/css/desk.css` (wired via `app_include_css`, previously unset); a basic tablet-width
+  breakpoint on the Project/Group Dashboard stat-card and chart/panel layout. 245 tests,
+  all green.
+- **Bugs found and fixed along the way this phase (not the stated 9c/9d scope, but real,
+  pre-existing, and surfaced by it)**: (1) `demo.py`'s buyer-portal demo Sales Order computed
+  each payment-schedule row's `invoice_portion` independently as
+  `round(amount / total * 100, 2)` — when three equal instalments rounded to the same
+  percentage, the three-way split overshot 100% by a cent-scale fraction that, multiplied
+  back by a multi-million-rupee `grand_total`, blew past ERPNext's own
+  `validate_payment_schedule_amount()` 0.1 tolerance (ERPNext's `update_payment_schedule()`
+  always overwrites a row's stored `payment_amount` from `grand_total * invoice_portion / 100`
+  once `invoice_portion` is set, regardless of what the caller passed in). This had never
+  manifested before because `unit.list_price` had, by coincidence, always landed on
+  evenly-divisible values — it surfaced only once the demo order had to be freshly recreated.
+  Fixed by making the last row's portion the exact remainder to 100.00, mirroring how its
+  *amount* was already computed as the exact remainder, not an independently-rounded share.
+  (2) `hooks.py`'s Custom Field fixture filter was missing four Phase 5 revenue/cost-of-sales/
+  construction-WIP/contract-asset account fields *and* the two Phase 8b cancellation fields
+  (`default_forfeiture_percentage`, `forfeited_income_account`) — running `export-fixtures`
+  for 9d's workspace change would have silently dropped the latter two from what a fresh site
+  install gets (the checked-in `custom_field.json` still had them from some earlier export,
+  but the current filter no longer named them). All six are now in the filter.
+- **Frappe gotcha hit this phase — a desk Page's own CSS is served live without a build step,
+  but a `.col-sm-*` grid override needs `flex`, not just `width`**: unlike esbuild-bundled
+  assets (`explorer.bundle.js`), a custom `frappe.ui.Page`'s own
+  `page/<name>/<name>.css` file is read and inlined directly — editing it takes effect on the
+  next page load, no `bench build` required (confirmed by inspecting `document.styleSheets`:
+  the rule showed up with `href: null`, i.e. an injected `<style>` tag, immediately after an
+  edit). But this build's Bootstrap-alike grid lays out `.col-sm-*` columns with flexbox, not
+  floats, so a breakpoint override that only sets `width`/`float` on `[class*="col-sm-"]` is
+  silently beaten by Bootstrap's own `flex: 0 0 N%` at the same specificity — confirmed via
+  `getComputedStyle` showing the pre-override width unchanged. A correct override needs
+  `flex: 0 0 <width>` (and `max-width`) alongside `width`.
 - **Still open / recommended next**: Phase 3a–3f (real architect floor plans replacing the
   Phase 0 placeholder) is gated on the business actually having IFC/DXF/GLB files per project,
-  not on code. A new, user-requested **Phase 9 — UI/UX pass** is scoped to start next: full
-  breadth across the public website, the 3D/2D Unit Explorer, the buyer portal, and the desk
-  (staff backend), covering visual polish, navigation/findability, form usability, and
-  mobile/responsive — see `docs/PHASE9_PLAN.md` once written.
+  not on code. Phase 9's own plan doc flags three items as real new scope rather than UI/UX
+  polish, deliberately deferred rather than pulled into Phase 9: a downloadable PDF receipt
+  per paid schedule row from the buyer portal; an online "Pay Now"/payment-gateway
+  integration for buyers (the desk already has "Record Payment" for staff, buyers have no
+  self-serve equivalent); and a real "step inside the unit" 2D/3D interior view for the
+  Explorer built from actual architect floor plans (this is the same Phase 3a-3f gate above,
+  not a substitute for it). No Phase 10 plan doc has been written yet.
 - **Hosting**: `realty.baza-boutique.com` (frontend) and `realtyos.baza-boutique.com`
   (backend) DNS A records point at the existing Hostinger VPS (`189.105.51.159`, which
   already hosts another site via the same Traefik reverse proxy — multi-domain is fine). The
