@@ -1,0 +1,20 @@
+{
+ "doctype": "DocType",
+ "name": "Project Video Link",
+ "module": "Development",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["label", "video_type", "url"],
+ "fields": [
+  {"fieldname": "label", "fieldtype": "Data", "label": "Label", "reqd": 1, "in_list_view": 1, "columns": 3},
+  {"fieldname": "video_type", "fieldtype": "Select", "label": "Type", "options": "YouTube\nDrone\nWalkthrough\n360 Tour", "reqd": 1, "in_list_view": 1, "columns": 2},
+  {"fieldname": "url", "fieldtype": "Data", "label": "URL", "reqd": 1, "in_list_view": 1, "columns": 5}
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}

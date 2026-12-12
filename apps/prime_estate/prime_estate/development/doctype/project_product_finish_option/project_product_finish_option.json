@@ -1,0 +1,20 @@
+{
+ "doctype": "DocType",
+ "name": "Project Product Finish Option",
+ "module": "Development",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["option_name", "extra_price", "description"],
+ "fields": [
+  {"fieldname": "option_name", "fieldtype": "Data", "label": "Option", "reqd": 1, "in_list_view": 1, "columns": 3},
+  {"fieldname": "extra_price", "fieldtype": "Currency", "label": "Extra Price", "in_list_view": 1, "columns": 2},
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "Description", "in_list_view": 1, "columns": 5}
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}

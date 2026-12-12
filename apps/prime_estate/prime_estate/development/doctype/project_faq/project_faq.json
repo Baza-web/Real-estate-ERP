@@ -1,0 +1,19 @@
+{
+ "doctype": "DocType",
+ "name": "Project FAQ",
+ "module": "Development",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["question", "answer"],
+ "fields": [
+  {"fieldname": "question", "fieldtype": "Data", "label": "Question", "reqd": 1, "in_list_view": 1, "columns": 4},
+  {"fieldname": "answer", "fieldtype": "Text Editor", "label": "Answer", "reqd": 1, "in_list_view": 1, "columns": 6}
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}

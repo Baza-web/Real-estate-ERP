@@ -1,0 +1,14 @@
+[project]
+name = "prime_estate"
+authors = [{ name = "Baza Web" }]
+description = "ERP for a Sri Lankan real estate developer, built on ERPNext v16"
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = ["Pillow~=10.4", "ImageHash~=4.3"]
+
+[build-system]
+requires = ["flit_core>=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.flit.module]
+name = "prime_estate"

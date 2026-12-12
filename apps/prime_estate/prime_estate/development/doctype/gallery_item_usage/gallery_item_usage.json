@@ -1,0 +1,21 @@
+{
+ "doctype": "DocType",
+ "name": "Gallery Item Usage",
+ "module": "Development",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["used_in", "channel", "used_on", "notes"],
+ "fields": [
+  {"fieldname": "used_in", "fieldtype": "Data", "label": "Used In", "description": "e.g. Social Post draft, brochure, website hero", "reqd": 1, "in_list_view": 1, "columns": 3},
+  {"fieldname": "channel", "fieldtype": "Select", "label": "Channel", "options": "Internal\nWebsite\nSocial\nAds", "in_list_view": 1, "columns": 2},
+  {"fieldname": "used_on", "fieldtype": "Date", "label": "Used On", "default": "Today", "in_list_view": 1, "columns": 2},
+  {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes", "in_list_view": 1, "columns": 3}
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}

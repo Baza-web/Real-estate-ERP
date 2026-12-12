@@ -1,0 +1,7 @@
+Proprietary and confidential.
+
+Copyright (c) Baza Web. All rights reserved.
+
+This source code is provided for the sole use of Baza Web and its clients in building
+and operating the prime_estate application. It may not be redistributed, sublicensed
+or used outside that engagement without written permission from Baza Web.

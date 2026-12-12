@@ -1,0 +1,20 @@
+{
+ "doctype": "DocType",
+ "name": "Project Location Highlight",
+ "module": "Development",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["place", "distance_km", "note"],
+ "fields": [
+  {"fieldname": "place", "fieldtype": "Data", "label": "Place", "reqd": 1, "in_list_view": 1, "columns": 2},
+  {"fieldname": "distance_km", "fieldtype": "Float", "label": "Distance (km)", "precision": "1", "in_list_view": 1, "columns": 2},
+  {"fieldname": "note", "fieldtype": "Small Text", "label": "Note", "in_list_view": 1, "columns": 4}
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}
