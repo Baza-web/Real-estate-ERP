@@ -64,5 +64,13 @@ frappe.ui.form.on("Sale Contract", {
 		frm.add_custom_button(__("Cancel Contract"), () => {
 			frappe.new_doc("Contract Cancellation", { sale_contract: frm.doc.name });
 		});
+
+		// Phase 8c: same reasoning as Cancel Contract above -- opens a fresh
+		// Unit Transfer form pre-filled with this contract (from_unit fetches
+		// itself from sale_contract.unit) rather than submitting straight
+		// away, so staff pick the destination unit/price on the full form.
+		frm.add_custom_button(__("Transfer Unit"), () => {
+			frappe.new_doc("Unit Transfer", { sale_contract: frm.doc.name });
+		});
 	},
 });

@@ -98,6 +98,7 @@ def setup():
 	_create_commission_demo_data()
 	_create_sales_kpis_demo_data(housing)
 	_create_cancellation_demo_data(apartment)
+	_create_unit_transfer_demo_data(apartment)
 	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
@@ -1360,6 +1361,80 @@ def _create_cancellation_demo_data(apartment):
 	doc = frappe.new_doc("Contract Cancellation")
 	doc.sale_contract = contract.name
 	doc.reason = "Demo: buyer withdrew after partial payment."
+	doc.insert(ignore_permissions=True)
+	doc.submit()
+
+
+def _create_unit_transfer_demo_data(apartment):
+	"""Phase 8c: a buyer upgrading mid-contract from a Studio to a 1 Bedroom
+	unit -- exercises services.unit_transfer.py end to end against real demo
+	data (both units' status flips, the unpaid payment-schedule tail
+	regenerated against the larger unit's price, the contract's own Revenue
+	Contract following the unit/building change). Dedicated unit/customer
+	pair, same reasoning as _create_cancellation_demo_data above -- and
+	guarded on the customer's own existence rather than on either unit,
+	since a rerun would otherwise pick a *different* still-Available unit of
+	the same product and create a second customer/contract/transfer chain
+	every time.
+	"""
+	customer_name = "Demo Buyer - Ruwan Jayasuriya (upgraded)"
+	if frappe.db.exists("Customer", customer_name):
+		return
+
+	from_units = frappe.get_all(
+		"Property Unit",
+		filters={"project": apartment.name, "project_product": "YOLO-STUDIO", "status": "Available"},
+		order_by="name",
+		pluck="name",
+		limit_page_length=1,
+	)
+	to_units = frappe.get_all(
+		"Property Unit",
+		filters={"project": apartment.name, "project_product": "YOLO-1BR", "status": "Available"},
+		order_by="name",
+		pluck="name",
+		limit_page_length=1,
+	)
+	if not from_units or not to_units:
+		return
+
+	plan = _ensure_generated_payment_plan(
+		"Standard 20% Down, 24 Months",
+		plan_type="Down-payment + Monthly",
+		down_payment_percent=20,
+		tenure_months=24,
+		description="20% on signing, the balance spread evenly over 24 months.",
+	)
+
+	booking_doc = _ensure_unit_booking(
+		from_units[0],
+		customer_name=customer_name,
+		channel_partner=None,
+		payment_plan_template=plan.name,
+		booking_fee_amount=250000,
+		kyc=dict(full_name="Ruwan Jayasuriya", nic_or_passport="776655443V", address="22 Flower Road, Colombo 07"),
+		progress_to="Booked",
+	)
+	contract = _ensure_sale_contract(booking_doc, plan.name, "ruwan.jayasuriya.demo@example.com")
+
+	invoicing.generate_due_invoices()
+	row = frappe.get_all(
+		"Sale Contract Payment Schedule",
+		filters={"parent": contract.name, "parenttype": "Sale Contract", "sales_invoice": ["is", "set"], "paid_amount": 0},
+		fields=["payment_amount"],
+		order_by="due_date",
+		limit_page_length=1,
+	)
+	if row:
+		invoicing.record_payment(contract.name, flt(row[0].payment_amount), mode_of_payment="Cash")
+
+	to_unit_price = frappe.db.get_value("Property Unit", to_units[0], "list_price")
+
+	doc = frappe.new_doc("Unit Transfer")
+	doc.sale_contract = contract.name
+	doc.to_unit = to_units[0]
+	doc.reason = "Demo: buyer upgraded from a Studio to a 1 Bedroom unit."
+	doc.new_agreed_price = to_unit_price
 	doc.insert(ignore_permissions=True)
 	doc.submit()
 
