@@ -14,5 +14,8 @@ class SaleContract(Document):
 	def on_submit(self):
 		sale_contract.on_submit(self)
 
+	def before_cancel(self):
+		sale_contract.before_cancel(self)
+
 	def on_cancel(self):
 		sale_contract.on_cancel(self)

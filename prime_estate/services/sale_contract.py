@@ -109,6 +109,18 @@ def on_submit(doc) -> None:
 	commission.create_commission_entry(doc)
 
 
+def before_cancel(doc) -> None:
+	"""A Contract Cancellation is itself a submitted doc that links back to
+	this contract (cancelling it is the whole point of
+	services.cancellation.process() calling doc.cancel() in the first
+	place), and a Sales Invoice already raised against this contract stays
+	on record as historical revenue even after cancellation --
+	services.cancellation.py reverses what needs reversing through its own
+	Journal Entries, it never touches the invoice itself. Neither should
+	block Frappe's own link-exists guard from letting the contract cancel."""
+	doc.ignore_linked_doctypes = ["Contract Cancellation", "Sales Invoice"]
+
+
 def on_cancel(doc) -> None:
 	"""Releases the unit back toward Available and marks the Revenue
 	Contract stub Cancelled -- never deleted, since it's a historical

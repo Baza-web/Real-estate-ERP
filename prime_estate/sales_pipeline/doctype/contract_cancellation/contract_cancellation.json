@@ -1,0 +1,201 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:CC-{sale_contract}-{cancellation_date}",
+ "creation": "2026-12-12 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sale_contract",
+  "unit",
+  "customer",
+  "cb_basics",
+  "cancellation_date",
+  "reason",
+  "sb_amounts",
+  "agreed_price",
+  "paid_to_date",
+  "cb_amounts",
+  "forfeiture_percentage",
+  "forfeited_amount",
+  "refundable_amount",
+  "sb_postings",
+  "cancellation_journal_entry",
+  "revenue_reversal_journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "sale_contract",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sale Contract",
+   "options": "Sale Contract",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "sale_contract.unit",
+   "fieldname": "unit",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Unit",
+   "options": "Property Unit",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "sale_contract.customer",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_basics",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Today",
+   "fieldname": "cancellation_date",
+   "fieldtype": "Date",
+   "label": "Cancellation Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason"
+  },
+  {
+   "fieldname": "sb_amounts",
+   "fieldtype": "Section Break",
+   "label": "Forfeiture"
+  },
+  {
+   "fetch_from": "sale_contract.agreed_price",
+   "fieldname": "agreed_price",
+   "fieldtype": "Currency",
+   "label": "Agreed Price",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "Sum of the Sale Contract's own Payment Schedule paid_amount rows. Computed on save, never entered by hand.",
+   "fieldname": "paid_to_date",
+   "fieldtype": "Currency",
+   "label": "Paid to Date",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_amounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Defaults from Company.default_forfeiture_percentage; override per-case before submit.",
+   "fieldname": "forfeiture_percentage",
+   "fieldtype": "Percent",
+   "label": "Forfeiture Percentage"
+  },
+  {
+   "description": "paid_to_date x forfeiture_percentage / 100. Computed on save, never entered by hand.",
+   "fieldname": "forfeited_amount",
+   "fieldtype": "Currency",
+   "label": "Forfeited Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "description": "paid_to_date - forfeited_amount. Computed on save, never entered by hand.",
+   "fieldname": "refundable_amount",
+   "fieldtype": "Currency",
+   "label": "Refundable Amount",
+   "options": "LKR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_postings",
+   "fieldtype": "Section Break",
+   "label": "GL Postings"
+  },
+  {
+   "description": "Posted by services.cancellation.py on submit (only when paid_to_date > 0): clears the Contract Liability balance into Forfeited Deposit Income (forfeited_amount) and/or Bank/Cash (refundable_amount).",
+   "fieldname": "cancellation_journal_entry",
+   "fieldtype": "Link",
+   "label": "Cancellation Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "description": "Posted by services.cancellation.py on submit only when the Revenue Contract had already recognised revenue and/or cost of sales -- reverses exactly this contract's cumulative balances, not the whole Revenue Run.",
+   "fieldname": "revenue_reversal_journal_entry",
+   "fieldtype": "Link",
+   "label": "Revenue Reversal Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-12 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Sales Pipeline",
+ "name": "Contract Cancellation",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

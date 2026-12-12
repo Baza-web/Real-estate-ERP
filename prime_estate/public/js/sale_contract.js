@@ -55,5 +55,14 @@ frappe.ui.form.on("Sale Contract", {
 				);
 			});
 		}
+
+		// Phase 8b: opens a fresh Contract Cancellation form pre-filled with
+		// this contract, rather than a prompt that submits straight away --
+		// submitting *is* the approval step (services/cancellation.py), so
+		// staff should see the computed forfeiture/refund split on the full
+		// form before deciding to submit it.
+		frm.add_custom_button(__("Cancel Contract"), () => {
+			frappe.new_doc("Contract Cancellation", { sale_contract: frm.doc.name });
+		});
 	},
 });

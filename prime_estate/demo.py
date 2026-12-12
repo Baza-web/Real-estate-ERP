@@ -97,6 +97,7 @@ def setup():
 	_create_revenue_run_demo_data(apartment)
 	_create_commission_demo_data()
 	_create_sales_kpis_demo_data(housing)
+	_create_cancellation_demo_data(apartment)
 	reminders.send_due_reminders()
 
 	for project in (apartment, land, housing):
@@ -1295,6 +1296,72 @@ def _create_sales_kpis_demo_data(housing):
 				"target_units": 10,
 			}
 		).insert(ignore_permissions=True)
+
+
+def _create_cancellation_demo_data(apartment):
+	"""Phase 8b: a partially-paid Sale Contract, then cancelled with the
+	default forfeiture -- exercises services.cancellation.py against real
+	demo data end to end (forfeiture split, the Contract Liability
+	clear-down Journal Entry, unit back to Available). Deliberately a
+	dedicated unit/customer, not one of the other demo flows' own
+	contracts -- their own idempotency checks and later demo steps
+	(invoicing, commissions, KPIs) assume those contracts stay submitted.
+	No Revenue Run ever touches this unit, so its auto-created Revenue
+	Contract has nothing recognised yet -- this exercises the "nothing to
+	reverse" path through _post_revenue_reversal_journal_entry, which the
+	Phase 6/7 project's own revenue_run demo contract already covers from
+	the other direction (something recognised, needing a real reversal --
+	see test_cancellation.py, not demo data, for that case).
+	"""
+	customer_name = "Demo Buyer - Nadeesha Rathnayake (cancelled)"
+	if frappe.db.exists("Contract Cancellation", {"customer": customer_name}):
+		return
+
+	units = frappe.get_all(
+		"Property Unit",
+		filters={"project": apartment.name, "status": "Available"},
+		order_by="name",
+		pluck="name",
+		limit_page_length=1,
+	)
+	if not units:
+		return
+
+	plan = _ensure_generated_payment_plan(
+		"Standard 20% Down, 24 Months",
+		plan_type="Down-payment + Monthly",
+		down_payment_percent=20,
+		tenure_months=24,
+		description="20% on signing, the balance spread evenly over 24 months.",
+	)
+
+	booking_doc = _ensure_unit_booking(
+		units[0],
+		customer_name=customer_name,
+		channel_partner=None,
+		payment_plan_template=plan.name,
+		booking_fee_amount=250000,
+		kyc=dict(full_name="Nadeesha Rathnayake", nic_or_passport="887654321V", address="9 Marine Drive, Colombo 06"),
+		progress_to="Booked",
+	)
+	contract = _ensure_sale_contract(booking_doc, plan.name, "nadeesha.rathnayake.demo@example.com")
+
+	invoicing.generate_due_invoices()
+	row = frappe.get_all(
+		"Sale Contract Payment Schedule",
+		filters={"parent": contract.name, "parenttype": "Sale Contract", "sales_invoice": ["is", "set"], "paid_amount": 0},
+		fields=["payment_amount"],
+		order_by="due_date",
+		limit_page_length=1,
+	)
+	if row:
+		invoicing.record_payment(contract.name, round(flt(row[0].payment_amount) * 0.5, 2), mode_of_payment="Cash")
+
+	doc = frappe.new_doc("Contract Cancellation")
+	doc.sale_contract = contract.name
+	doc.reason = "Demo: buyer withdrew after partial payment."
+	doc.insert(ignore_permissions=True)
+	doc.submit()
 
 
 def _ensure_construction_cost_account():
