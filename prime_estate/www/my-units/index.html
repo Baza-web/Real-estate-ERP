@@ -8,24 +8,30 @@
 	<script src="/assets/prime_estate/js/site.js" defer></script>
 </head>
 <body class="pe-page">
-	<nav class="pe-nav">
-		<a class="pe-brand" href="/projects"><span class="pe-brand-mark">RF</span> Reality Flow</a>
-		<button class="pe-nav-toggle" type="button" aria-label="Toggle menu">&#9776;</button>
-		<div class="pe-nav-links">
-			<a href="/projects">Projects</a>
-			<a href="/my-units">My Units</a>
-			<a href="/me">My Profile</a>
-		</div>
-	</nav>
+	{% include "templates/includes/nav.html" %}
 
 	<header class="pe-hero">
 		<h1>My <span class="pe-gradient-text">Units</span></h1>
 		<p>Your purchases, their current status, and payment progress.</p>
+		{% set support = units[0].support if units else None %}
+		{% if support and (support.phone or support.email) %}
+		<p class="pe-support-line">
+			Questions about any of these?
+			{% if support.phone %}<a href="tel:{{ support.phone }}">Call {{ support.phone }}</a>{% endif %}
+			{% if support.phone and support.email %}&middot;{% endif %}
+			{% if support.email %}<a href="mailto:{{ support.email }}">Email {{ support.email }}</a>{% endif %}
+		</p>
+		{% endif %}
 	</header>
 
 	<main class="pe-grid">
 		{% for u in units %}
 		<div class="pe-card pe-reveal">
+			{% if u.photo %}
+			<img src="{{ u.photo }}" alt="{{ u.unit_code }}" loading="lazy">
+			{% else %}
+			<img src="/assets/prime_estate/images/placeholder-hero.svg" alt="{{ u.unit_code }}" loading="lazy">
+			{% endif %}
 			<div class="pe-card-body">
 				<span class="pe-tag">{{ u.status }}</span>
 				<h3>{{ u.unit_code }}</h3>
@@ -41,34 +47,6 @@
 		{% endfor %}
 	</main>
 
-	<footer class="pe-footer">
-		<div class="pe-footer-grid">
-			<div>
-				<h4>Reality Flow</h4>
-				<p>Land, houses and condominium apartments across Sri Lanka, sold on instalment plans built for local, diaspora and foreign buyers.</p>
-			</div>
-			<div>
-				<h4>Explore</h4>
-				<ul class="pe-footer-links">
-					<li><a href="/projects">All Projects</a></li>
-					<li><a href="/my-units">My Units</a></li>
-				</ul>
-			</div>
-			<div>
-				<h4>Buyers</h4>
-				<ul class="pe-footer-links">
-					<li><a href="/my-units">Payment Schedules</a></li>
-					<li><a href="/me">My Profile</a></li>
-				</ul>
-			</div>
-			<div>
-				<h4>Legal</h4>
-				<ul class="pe-footer-links">
-					<li><a href="#">Artist's Impressions Notice</a></li>
-				</ul>
-			</div>
-		</div>
-		<div class="pe-footer-bottom">&copy; Reality Flow</div>
-	</footer>
+	{% include "templates/includes/footer.html" %}
 </body>
 </html>

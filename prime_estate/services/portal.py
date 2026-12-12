@@ -17,7 +17,7 @@ same one:
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import flt, getdate
 
 
 def validate_sales_order(doc, method=None):
@@ -138,23 +138,56 @@ def grant_portal_access_for_sale_contract(sale_contract: str) -> dict:
 	return _grant_portal_access(customer.name, customer.email_id, customer.customer_name)
 
 
+def _unit_hero_photo(property_unit: str) -> str | None:
+	"""Phase 9c: a buyer's own unit card/order page gets its hero photo too,
+	same curated-lookup discipline as get_unit_media() (Phase 4d) but a
+	direct query rather than that function's desk-only whitelisted
+	endpoint -- a Website User buyer has no desk "read" permission on
+	Property Unit for frappe.has_permission() to grant there."""
+	return frappe.db.get_value(
+		"Gallery Item",
+		{
+			"property_unit": property_unit,
+			"media_type": ["!=", "Video"],
+			"status": "Approved for Use",
+			"image": ["is", "set"],
+		},
+		"image",
+		order_by="is_hero desc, sort_order asc",
+	)
+
+
+def _support_contact(company: str) -> dict:
+	"""Phase 9c: a buyer confused about an overdue instalment gets a real
+	in-app path to reach someone, sourced from Company.phone_no/email (both
+	already-standard ERPNext fields -- no new schema) rather than a
+	hardcoded or invented number. Either key is None, never a placeholder,
+	when the company hasn't filled that field in."""
+	phone, email = frappe.db.get_value("Company", company, ["phone_no", "email"]) or (None, None)
+	return {"phone": phone or None, "email": email or None}
+
+
 def _unit_payload(reference_doctype: str, reference_name: str, unit, schedule_rows: list[dict]) -> dict:
 	project = frappe.get_cached_doc("Development Project", unit.project)
+	today = getdate()
 
 	# Computed from payment_amount/paid_amount, not each row's own
 	# `outstanding` field: ERPNext only keeps `outstanding` in sync with
 	# `paid_amount` across a real Payment Entry reconciliation -- at submit
 	# time it's reset assuming nothing's been settled yet.
-	schedule = [
-		{
-			"description": row.description,
-			"due_date": row.due_date,
-			"amount": flt(row.payment_amount),
-			"paid": flt(row.paid_amount),
-			"outstanding": flt(row.payment_amount) - flt(row.paid_amount),
-		}
-		for row in schedule_rows
-	]
+	schedule = []
+	for row in schedule_rows:
+		outstanding = flt(row.payment_amount) - flt(row.paid_amount)
+		schedule.append(
+			{
+				"description": row.description,
+				"due_date": row.due_date,
+				"amount": flt(row.payment_amount),
+				"paid": flt(row.paid_amount),
+				"outstanding": outstanding,
+				"overdue": bool(row.due_date and getdate(row.due_date) < today and outstanding > 0),
+			}
+		)
 	total = sum(row["amount"] for row in schedule)
 	paid = sum(row["paid"] for row in schedule)
 
@@ -165,6 +198,8 @@ def _unit_payload(reference_doctype: str, reference_name: str, unit, schedule_ro
 		"project_name": project.project_name,
 		"project_slug": project.name,
 		"status": unit.status,
+		"photo": _unit_hero_photo(unit.name),
+		"support": _support_contact(project.company),
 		"payment": {
 			"total": total,
 			"paid": paid,

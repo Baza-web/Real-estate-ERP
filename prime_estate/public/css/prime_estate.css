@@ -423,10 +423,46 @@ a.pe-card {
 }
 
 .pe-table-wrap {
+	position: relative;
 	max-width: 1000px;
 	margin: 0 auto;
 	padding: 0 2rem 2.5rem;
 	overflow-x: auto;
+}
+
+/* A phone-width buyer sees only 2-3 of 5 money-heavy columns past the
+   viewport edge, with nothing today telling them there's more -- a fade
+   on the scrollable edge plus the explicit "Swipe to see more" text hint
+   below both signal it without changing the table's actual layout. */
+.pe-table-wrap::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 2rem;
+	bottom: 2.5rem;
+	width: 2.5rem;
+	background: linear-gradient(90deg, rgba(11, 11, 12, 0) 0%, var(--pe-black) 85%);
+	pointer-events: none;
+	opacity: 0;
+}
+
+.pe-table-hint {
+	display: none;
+	max-width: 1000px;
+	margin: -0.5rem auto 0;
+	padding: 0 2rem;
+	color: var(--pe-grey);
+	font-size: 0.78rem;
+}
+
+@media screen and (max-width: 700px) {
+	.pe-table-wrap::after {
+		opacity: 1;
+	}
+
+	.pe-table-hint {
+		display: block;
+	}
 }
 
 .pe-table {
@@ -463,6 +499,73 @@ a.pe-card {
 
 .pe-table .pe-amount-cell {
 	text-align: right;
+}
+
+.pe-row-overdue td {
+	background: rgba(228, 132, 122, 0.08);
+	border-bottom-color: rgba(228, 132, 122, 0.3);
+}
+
+.pe-overdue-tag {
+	display: inline-block;
+	color: #e4847a;
+	border: 1px solid rgba(228, 132, 122, 0.5);
+	border-radius: 999px;
+	padding: 0.1rem 0.5rem;
+	font-size: 0.68rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.pe-summary-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 1.25rem;
+	margin-bottom: 1rem;
+}
+
+.pe-summary-stat {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	border: 1px solid rgba(201, 163, 75, 0.2);
+	border-radius: 10px;
+	padding: 1rem 1.25rem;
+}
+
+.pe-summary-stat-highlight {
+	border-color: rgba(201, 163, 75, 0.45);
+}
+
+.pe-stat-value {
+	color: var(--pe-white);
+	font-size: 1.3rem;
+	font-weight: 600;
+}
+
+.pe-summary-stat-highlight .pe-stat-value {
+	color: var(--pe-gold-soft);
+}
+
+.pe-support-line {
+	color: var(--pe-grey);
+	font-size: 0.85rem;
+	margin: 0;
+}
+
+.pe-support-line a {
+	color: var(--pe-gold-soft);
+	text-decoration: none;
+}
+
+.pe-support-line a:hover {
+	text-decoration: underline;
+}
+
+@media screen and (max-width: 700px) {
+	.pe-summary-grid {
+		grid-template-columns: 1fr;
+	}
 }
 
 .pe-footer {

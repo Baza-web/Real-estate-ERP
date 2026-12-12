@@ -168,13 +168,26 @@ def _ensure_company():
 		# apartment tower, a land subdivision and a housing scheme under one
 		# entity, so "Mixed" is the honest company_type. Set even when the
 		# company already existed from an earlier (Phase 0) run.
-		frappe.db.set_value("Company", COMPANY, "company_type", "Mixed")
+		frappe.db.set_value(
+			"Company",
+			COMPANY,
+			{
+				"company_type": "Mixed",
+				# Phase 9c: services.portal._support_contact() surfaces these
+				# standard ERPNext fields on the buyer portal -- a real
+				# in-app path to reach someone, not a fabricated number.
+				"phone_no": "+94 11 234 5678",
+				"email": "support@realityflow.demo",
+			},
+		)
 		return
 	company = frappe.new_doc("Company")
 	company.company_name = COMPANY
 	company.default_currency = "LKR"
 	company.country = "Sri Lanka"
 	company.company_type = "Mixed"
+	company.phone_no = "+94 11 234 5678"
+	company.email = "support@realityflow.demo"
 	company.insert(ignore_permissions=True)
 
 
@@ -666,12 +679,30 @@ def _create_buyer_portal_demo_data(project):
 		so.plc_conversion_rate = 1
 		so.property_unit = unit.name
 		so.append("items", {"item_code": item_code, "qty": 1, "rate": total})
-		for i, (due_date, amount, paid) in enumerate(
+		# ERPNext's own accounts_controller.update_payment_schedule() always
+		# overwrites a row's stored payment_amount from
+		# `grand_total * invoice_portion / 100` once invoice_portion is set
+		# (accounts_controller.py's update_payment_schedule(), not something
+		# this app controls) -- so an independently-rounded invoice_portion
+		# per row (round(amount / total * 100, 2)) can silently drift the
+		# *stored* amounts away from the amount/last_instalment split above.
+		# Three equal instalments round to the same percentage and overshoot
+		# 100% by a cent-scale fraction that, multiplied back by a multi-
+		# million-rupee grand_total, blows well past
+		# validate_payment_schedule_amount()'s 0.1 tolerance. Only the last
+		# row's portion is the exact remainder to 100.00 (mirroring how
+		# last_instalment above is already an exact remainder, not an
+		# independently-rounded third), so the four rows' overwritten
+		# amounts always reconcile to the cent.
+		down_portion = round(down_payment / total * 100, 2)
+		instalment_portion = round(instalment / total * 100, 2)
+		last_portion = round(100 - down_portion - instalment_portion * 2, 2)
+		for i, (due_date, amount, paid, portion) in enumerate(
 			(
-				(transaction_date, down_payment, down_payment),
-				(add_months(transaction_date, 1), instalment, 0),
-				(add_months(transaction_date, 2), instalment, 0),
-				(add_months(transaction_date, 3), last_instalment, 0),
+				(transaction_date, down_payment, down_payment, down_portion),
+				(add_months(transaction_date, 1), instalment, 0, instalment_portion),
+				(add_months(transaction_date, 2), instalment, 0, instalment_portion),
+				(add_months(transaction_date, 3), last_instalment, 0, last_portion),
 			)
 		):
 			so.append(
@@ -679,7 +710,7 @@ def _create_buyer_portal_demo_data(project):
 				{
 					"due_date": due_date,
 					"description": "Down Payment" if i == 0 else f"Instalment {i}",
-					"invoice_portion": round(amount / total * 100, 2),
+					"invoice_portion": portion,
 					"payment_amount": amount,
 					"base_payment_amount": amount,
 					"paid_amount": paid,
@@ -688,6 +719,25 @@ def _create_buyer_portal_demo_data(project):
 			)
 		so.insert(ignore_permissions=True)
 		so.submit()
+
+		# Phase 9c: backdate "Instalment 1" into the past via a direct SQL
+		# write, not a resubmit -- ERPNext's own validate_payment_schedule_dates()
+		# rejects a schedule row dated before the order's posting date, and
+		# re-running validate() against a repriced/re-dated order risks the
+		# "Total Payment Amount ... must equal Grand/Rounded Total" check
+		# tripping on a price list rate resolved for a different date. This
+		# way the portal's new overdue-row styling has something real to show
+		# on every demo load, not just whenever the calendar happens to catch
+		# up to a future due date.
+		first_instalment = frappe.get_all(
+			"Payment Schedule",
+			filters={"parent": so.name, "parenttype": "Sales Order", "description": "Instalment 1"},
+			pluck="name",
+		)
+		if first_instalment:
+			frappe.db.set_value(
+				"Payment Schedule", first_instalment[0], "due_date", add_months(transaction_date, -1)
+			)
 
 	portal.grant_portal_access(so.name)
 

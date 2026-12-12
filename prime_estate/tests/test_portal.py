@@ -11,7 +11,7 @@ from frappe.tests import IntegrationTestCase
 
 from prime_estate.sales_pipeline.doctype.payment_plan_template import payment_plan_template
 from prime_estate.services import portal
-from prime_estate.tests import ensure_test_company, make_product, make_project, make_unit
+from prime_estate.tests import ensure_test_company, make_gallery_item, make_product, make_project, make_unit
 
 
 def _make_customer(suffix: str):
@@ -200,6 +200,8 @@ class TestMyUnits(IntegrationTestCase):
 				"project_name",
 				"project_slug",
 				"status",
+				"photo",
+				"support",
 				"payment",
 			},
 		)
@@ -208,7 +210,7 @@ class TestMyUnits(IntegrationTestCase):
 		self.assertEqual(only_unit["payment"]["outstanding"], 1400000)
 		self.assertEqual(
 			set(only_unit["payment"]["schedule"][0].keys()),
-			{"description", "due_date", "amount", "paid", "outstanding"},
+			{"description", "due_date", "amount", "paid", "outstanding", "overdue"},
 		)
 
 		# Never buyer B's unit.
@@ -263,3 +265,91 @@ class TestMyUnits(IntegrationTestCase):
 
 	def test_returns_nothing_for_a_guest(self):
 		self.assertEqual(portal.my_units("Guest"), [])
+
+	def test_flags_an_unpaid_past_due_row_as_overdue_but_not_a_paid_or_future_one(self):
+		ensure_test_company()
+		suffix = frappe.generate_hash(length=8)
+		project = make_project(suffix)
+		product = make_product(project.name, suffix)
+		unit = make_unit(project.name, product.name, suffix)
+		customer = _make_customer(suffix)
+		email = f"buyer.{suffix}@example.com"
+		so = _make_sales_order(customer.name, unit, email)
+
+		self.addCleanup(frappe.set_user, "Administrator")
+		portal.grant_portal_access(so.name)
+
+		# Backdate the still-unpaid "Balance" row into the past.
+		balance_row = frappe.get_all(
+			"Payment Schedule",
+			filters={"parent": so.name, "parenttype": "Sales Order", "description": "Balance"},
+			pluck="name",
+		)[0]
+		frappe.db.set_value(
+			"Payment Schedule", balance_row, "due_date", frappe.utils.add_days(frappe.utils.getdate(), -5)
+		)
+
+		schedule = portal.my_units(email)[0]["payment"]["schedule"]
+		down_payment = next(r for r in schedule if r["description"] == "Down Payment")
+		balance = next(r for r in schedule if r["description"] == "Balance")
+
+		# Paid in full and due "today" -- not overdue even though the date has passed.
+		self.assertFalse(down_payment["overdue"])
+		# Unpaid and now due in the past -- overdue.
+		self.assertTrue(balance["overdue"])
+
+	def test_surfaces_the_units_approved_hero_photo_but_nothing_when_none_is_approved(self):
+		ensure_test_company()
+		suffix = frappe.generate_hash(length=8)
+		project = make_project(suffix)
+		product = make_product(project.name, suffix)
+		unit = make_unit(project.name, product.name, suffix)
+		customer = _make_customer(suffix)
+		email = f"buyer.{suffix}@example.com"
+		so = _make_sales_order(customer.name, unit, email)
+		self.addCleanup(frappe.set_user, "Administrator")
+		portal.grant_portal_access(so.name)
+
+		self.assertIsNone(portal.my_units(email)[0]["photo"])
+
+		make_gallery_item(
+			project.name,
+			suffix,
+			property_unit=unit.name,
+			status="Approved for Use",
+			image="/files/hero.jpg",
+			is_hero=1,
+		)
+		self.assertEqual(portal.my_units(email)[0]["photo"], "/files/hero.jpg")
+
+	def test_surfaces_the_projects_company_support_contact_only_when_set(self):
+		# ensure_test_company()'s shared demo Company carries a phone/email of
+		# its own (demo.py's _ensure_company()) -- a standalone Company with
+		# neither field set is the only way to exercise the "nothing to show"
+		# branch honestly.
+		ensure_test_company()
+		suffix = frappe.generate_hash(length=8)
+		company = frappe.new_doc("Company")
+		company.company_name = f"Test Support Co {suffix}"
+		company.default_currency = "LKR"
+		company.country = "Sri Lanka"
+		company.insert(ignore_permissions=True)
+
+		project = make_project(suffix, company=company.name)
+		product = make_product(project.name, suffix)
+		unit = make_unit(project.name, product.name, suffix)
+		customer = _make_customer(suffix)
+		email = f"buyer.{suffix}@example.com"
+		so = _make_sales_order(customer.name, unit, email)
+		self.addCleanup(frappe.set_user, "Administrator")
+		portal.grant_portal_access(so.name)
+
+		self.assertEqual(portal.my_units(email)[0]["support"], {"phone": None, "email": None})
+
+		frappe.db.set_value(
+			"Company", company.name, {"phone_no": "+94 11 234 5678", "email": "support@example.com"}
+		)
+
+		support = portal.my_units(email)[0]["support"]
+		self.assertEqual(support["phone"], "+94 11 234 5678")
+		self.assertEqual(support["email"], "support@example.com")

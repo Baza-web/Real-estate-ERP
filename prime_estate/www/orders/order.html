@@ -8,14 +8,12 @@
 	<script src="/assets/prime_estate/js/site.js" defer></script>
 </head>
 <body class="pe-page">
-	<nav class="pe-nav">
-		<a class="pe-brand" href="/projects"><span class="pe-brand-mark">RF</span> Reality Flow</a>
-		<button class="pe-nav-toggle" type="button" aria-label="Toggle menu">&#9776;</button>
-		<div class="pe-nav-links">
-			<a href="/projects">Projects</a>
-			<a href="/my-units">My Units</a>
-			<a href="/me">My Profile</a>
-		</div>
+	{% include "templates/includes/nav.html" %}
+
+	<nav class="pe-breadcrumb" aria-label="Breadcrumb">
+		<a href="/my-units">My Units</a>
+		<span>/</span>
+		<span>{{ order.unit_code }}</span>
 	</nav>
 
 	<header class="pe-hero">
@@ -25,13 +23,33 @@
 
 	<section class="pe-section pe-reveal">
 		<h2>Summary</h2>
-		<span class="pe-meta">Total Price: LKR {{ "{:,.0f}".format(order.payment.total) }}</span><br>
-		<span class="pe-meta">Paid So Far: LKR {{ "{:,.0f}".format(order.payment.paid) }}</span><br>
-		<span class="pe-price">Outstanding: LKR {{ "{:,.0f}".format(order.payment.outstanding) }}</span>
+		<div class="pe-summary-grid">
+			<div class="pe-summary-stat">
+				<span class="pe-meta">Total Price</span>
+				<span class="pe-stat-value">LKR {{ "{:,.0f}".format(order.payment.total) }}</span>
+			</div>
+			<div class="pe-summary-stat">
+				<span class="pe-meta">Paid So Far</span>
+				<span class="pe-stat-value">LKR {{ "{:,.0f}".format(order.payment.paid) }}</span>
+			</div>
+			<div class="pe-summary-stat pe-summary-stat-highlight">
+				<span class="pe-meta">Outstanding</span>
+				<span class="pe-stat-value pe-price">LKR {{ "{:,.0f}".format(order.payment.outstanding) }}</span>
+			</div>
+		</div>
+		{% if order.support.phone or order.support.email %}
+		<p class="pe-support-line">
+			Questions about this schedule?
+			{% if order.support.phone %}<a href="tel:{{ order.support.phone }}">Call {{ order.support.phone }}</a>{% endif %}
+			{% if order.support.phone and order.support.email %}&middot;{% endif %}
+			{% if order.support.email %}<a href="mailto:{{ order.support.email }}">Email {{ order.support.email }}</a>{% endif %}
+		</p>
+		{% endif %}
 	</section>
 
 	<section class="pe-section pe-reveal">
 		<h2>Monthly Payment Schedule</h2>
+		<p class="pe-table-hint">Swipe to see every column &rarr;</p>
 	</section>
 	<div class="pe-table-wrap pe-reveal">
 		<table class="pe-table">
@@ -46,9 +64,9 @@
 			</thead>
 			<tbody>
 				{% for row in order.payment.schedule %}
-				<tr>
+				<tr class="{{ 'pe-row-overdue' if row.overdue else '' }}">
 					<td>{{ row.description }}</td>
-					<td>{{ row.due_date }}</td>
+					<td>{{ row.due_date }}{% if row.overdue %} <span class="pe-overdue-tag">Overdue</span>{% endif %}</td>
 					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(row.amount) }}</td>
 					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(row.paid) }}</td>
 					<td class="pe-amount-cell">LKR {{ "{:,.0f}".format(row.outstanding) }}</td>
@@ -68,34 +86,6 @@
 		</table>
 	</div>
 
-	<footer class="pe-footer">
-		<div class="pe-footer-grid">
-			<div>
-				<h4>Reality Flow</h4>
-				<p>Land, houses and condominium apartments across Sri Lanka, sold on instalment plans built for local, diaspora and foreign buyers.</p>
-			</div>
-			<div>
-				<h4>Explore</h4>
-				<ul class="pe-footer-links">
-					<li><a href="/projects">All Projects</a></li>
-					<li><a href="/my-units">My Units</a></li>
-				</ul>
-			</div>
-			<div>
-				<h4>Buyers</h4>
-				<ul class="pe-footer-links">
-					<li><a href="/my-units">Payment Schedules</a></li>
-					<li><a href="/me">My Profile</a></li>
-				</ul>
-			</div>
-			<div>
-				<h4>Legal</h4>
-				<ul class="pe-footer-links">
-					<li><a href="#">Artist's Impressions Notice</a></li>
-				</ul>
-			</div>
-		</div>
-		<div class="pe-footer-bottom">&copy; Reality Flow</div>
-	</footer>
+	{% include "templates/includes/footer.html" %}
 </body>
 </html>
