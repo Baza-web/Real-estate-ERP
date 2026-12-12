@@ -5,7 +5,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, get_datetime, getdate, nowdate
 
 from prime_estate.services.leads import submit_enquiry
-from prime_estate.tests import ensure_test_company, make_project
+from prime_estate.tests import ensure_test_company, make_product, make_project, make_unit
 
 
 class TestLeads(IntegrationTestCase):
@@ -89,6 +89,51 @@ class TestLeads(IntegrationTestCase):
 			"Site Visit", filters={"project": self.project.name, "prospect_name": "Source Guest"}
 		)
 		self.assertEqual(visit.lead_source, "Website")
+
+	def test_attaches_a_unit_belonging_to_the_project(self):
+		suffix = frappe.generate_hash(length=8)
+		product = make_product(self.project.name, suffix)
+		unit = make_unit(self.project.name, product.name, suffix)
+
+		submit_enquiry(
+			project=self.project.name,
+			prospect_name="Unit Guest",
+			phone="0770000004",
+			unit_code=unit.unit_code,
+		)
+		visit = frappe.get_last_doc(
+			"Site Visit", filters={"project": self.project.name, "phone": "0770000004"}
+		)
+		self.assertEqual(visit.unit, unit.name)
+
+	def test_ignores_a_unit_from_a_different_project(self):
+		suffix = frappe.generate_hash(length=8)
+		other_project = make_project(frappe.generate_hash(length=8), published=1)
+		product = make_product(other_project.name, suffix)
+		unit = make_unit(other_project.name, product.name, suffix)
+
+		submit_enquiry(
+			project=self.project.name,
+			prospect_name="Mismatched Unit Guest",
+			phone="0770000005",
+			unit_code=unit.unit_code,
+		)
+		visit = frappe.get_last_doc(
+			"Site Visit", filters={"project": self.project.name, "phone": "0770000005"}
+		)
+		self.assertIsNone(visit.unit)
+
+	def test_ignores_a_nonexistent_unit_code(self):
+		submit_enquiry(
+			project=self.project.name,
+			prospect_name="Bad Unit Guest",
+			phone="0770000006",
+			unit_code="does-not-exist",
+		)
+		visit = frappe.get_last_doc(
+			"Site Visit", filters={"project": self.project.name, "phone": "0770000006"}
+		)
+		self.assertIsNone(visit.unit)
 
 	def test_truncates_overlong_input(self):
 		long_name = "N" * 500

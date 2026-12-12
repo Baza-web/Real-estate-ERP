@@ -197,6 +197,33 @@ const LIGHTING_PRESETS = {
 	night: { sky: 0x05060f, ambient: 0x3a4a6b, ambientIntensity: 0.35, sun: 0x8fa8ff, sunIntensity: 0.35, fog: 0x05060f },
 };
 
+// Phase 9b: the lighting control used to be 3 discrete preset buttons; now a
+// single continuous slider (0=day, 50=dusk, 100=night), interpolating
+// linearly between whichever two named presets straddle it so the sky/fog/
+// sun still land on the same hand-tuned colors at the slider's midpoints.
+function lerp(a, b, t) {
+	return a + (b - a) * t;
+}
+
+function lerpColorHex(a, b, t) {
+	return new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+}
+
+function presetAtT(t) {
+	const [p0, p1, localT] =
+		t <= 0.5
+			? [LIGHTING_PRESETS.day, LIGHTING_PRESETS.dusk, t / 0.5]
+			: [LIGHTING_PRESETS.dusk, LIGHTING_PRESETS.night, (t - 0.5) / 0.5];
+	return {
+		sky: lerpColorHex(p0.sky, p1.sky, localT),
+		ambient: lerpColorHex(p0.ambient, p1.ambient, localT),
+		ambientIntensity: lerp(p0.ambientIntensity, p1.ambientIntensity, localT),
+		sun: lerpColorHex(p0.sun, p1.sun, localT),
+		sunIntensity: lerp(p0.sunIntensity, p1.sunIntensity, localT),
+		fog: lerpColorHex(p0.fog, p1.fog, localT),
+	};
+}
+
 const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
 function hasWebGL() {
@@ -301,11 +328,12 @@ class Explorer {
 		this.pointer = new THREE.Vector2();
 		this.renderer.domElement.addEventListener("click", (e) => this.onClick(e));
 
-		this.setLighting("dusk");
+		this.setLighting(0.5);
 		this.buildTowers();
 		this.buildPlots();
 		this.buildSkyline();
 		this.buildLandscaping();
+		this.buildPicker();
 		// The camera used to sit at a fixed (40, 40, 60) regardless of the
 		// project's actual scale -- fine for a 3-4 floor test building, but a
 		// real 15-floor tower dwarfed it, so the initial view was just a
@@ -314,10 +342,19 @@ class Explorer {
 
 		window.addEventListener("resize", () => this.onResize());
 		document
-			.querySelectorAll(".pe-explorer-lighting button")
-			.forEach((btn) => btn.addEventListener("click", () => this.setLighting(btn.dataset.lighting, btn)));
+			.getElementById("pe-explorer-time-slider")
+			.addEventListener("input", (e) => this.setLighting(Number(e.target.value) / 100));
 		document.getElementById("pe-explorer-walk").addEventListener("click", () => this.toggleWalk());
 		document.getElementById("pe-explorer-unit-close").addEventListener("click", () => this.hideUnitPanel());
+
+		const floorplanBtn = document.getElementById("pe-explorer-floorplan-btn");
+		if (this.data.sample_floor_plan) {
+			floorplanBtn.hidden = false;
+			floorplanBtn.addEventListener("click", () => this.showFloorPlan());
+		}
+		document
+			.getElementById("pe-explorer-floorplan-close")
+			.addEventListener("click", () => (document.getElementById("pe-explorer-floorplan-panel").hidden = true));
 
 		this.autoTourEnabled = !prefersReducedMotion;
 		this.clock = new THREE.Clock();
@@ -380,16 +417,14 @@ class Explorer {
 		}
 	}
 
-	setLighting(mode, btn) {
-		const preset = LIGHTING_PRESETS[mode] || LIGHTING_PRESETS.day;
+	setLighting(t) {
+		const preset = presetAtT(Math.max(0, Math.min(1, t)));
 		this.scene.background = new THREE.Color(preset.sky);
 		this.scene.fog = new THREE.Fog(preset.fog, 80, 420);
 		this.ambient.color.set(preset.ambient);
 		this.ambient.intensity = preset.ambientIntensity;
 		this.sun.color.set(preset.sun);
 		this.sun.intensity = preset.sunIntensity;
-		document.querySelectorAll(".pe-explorer-lighting button").forEach((b) => b.classList.remove("active"));
-		(btn || document.querySelector(`[data-lighting="${mode}"]`))?.classList.add("active");
 	}
 
 	frameScene() {
@@ -625,6 +660,49 @@ class Explorer {
 		return group;
 	}
 
+	// Phase 9b: a floor/unit picker in the topbar -- previously the only way
+	// to reach a floor or plot was to find it by eye and click it in the 3D
+	// view, which doesn't scale to a real 15-floor tower or a 200-plot land
+	// subdivision, and is awkward on a touch screen besides.
+	buildPicker() {
+		const picker = document.getElementById("pe-explorer-picker");
+
+		this.data.towers.forEach((tower) => {
+			tower.floors.forEach((floor) => {
+				const opt = document.createElement("option");
+				opt.value = `floor:${tower.building_label}:${floor.floor_no}`;
+				const unitWord = floor.units.length === 1 ? "unit" : "units";
+				opt.textContent = `${tower.building_label} · Floor ${floor.floor_no} (${floor.units.length} ${unitWord})`;
+				picker.appendChild(opt);
+			});
+		});
+
+		(this.data.masterplan.plots || []).forEach((plot) => {
+			const opt = document.createElement("option");
+			opt.value = `unit:${plot.unit_code}`;
+			opt.textContent = `${plot.unit_code} · ${plot.status}`;
+			picker.appendChild(opt);
+		});
+
+		if (picker.options.length <= 1) {
+			picker.hidden = true;
+			return;
+		}
+
+		picker.addEventListener("change", () => {
+			const [kind, a, b] = picker.value.split(":");
+			if (kind === "floor") {
+				const mesh = this.floorGroups.find(
+					(m) => m.userData.building_label === a && m.userData.floor_no === Number(b)
+				);
+				if (mesh) this.explodeFloor(mesh);
+			} else if (kind === "unit") {
+				fetchJSON("prime_estate.services.explorer.get_unit", { unit_code: a }).then((u) => this.showUnit(u));
+			}
+			picker.value = "";
+		});
+	}
+
 	buildSkyline() {
 		const skyline = new THREE.Mesh(
 			new THREE.PlaneGeometry(900, 220),
@@ -753,9 +831,72 @@ class Explorer {
 				contractStatus.next_due_date ? `${contractStatus.next_due_date} &middot; ${money(contractStatus.next_due_amount)}` : "Fully paid"
 			}</span></div>
 			`
-					: ""
+					: `
+			<h4>Interested in this unit?</h4>
+			<form id="pe-explorer-enquiry-form" class="pe-explorer-enquiry-form">
+				<input type="text" name="prospect_name" placeholder="Your name" required maxlength="140">
+				<input type="tel" name="phone" placeholder="Phone number" required maxlength="40">
+				<button type="submit">Enquire / Book a Viewing</button>
+				<p class="pe-explorer-form-status" role="status" aria-live="polite"></p>
+			</form>
+			`
 			}
 		`;
+
+		// Only ever shown for a unit with no contract of the viewer's own already
+		// open above (see the ternary just above) -- wires to the same guest-safe
+		// endpoint Phase 9a's public enquiry form posts to.
+		const form = document.getElementById("pe-explorer-enquiry-form");
+		if (form) this.wireEnquiryForm(form, unit.unit_code);
+	}
+
+	wireEnquiryForm(form, unitCode) {
+		const statusEl = form.querySelector(".pe-explorer-form-status");
+		const submitBtn = form.querySelector("button[type=submit]");
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const data = new FormData(form);
+			submitBtn.disabled = true;
+			statusEl.textContent = "";
+			statusEl.classList.remove("ok", "error");
+
+			const headers = { "Content-Type": "application/json", Accept: "application/json" };
+			if (window.frappe?.csrf_token) headers["X-Frappe-CSRF-Token"] = window.frappe.csrf_token;
+
+			fetch("/api/method/prime_estate.services.leads.submit_enquiry", {
+				method: "POST",
+				headers,
+				body: JSON.stringify({
+					project: slug,
+					unit_code: unitCode,
+					prospect_name: data.get("prospect_name"),
+					phone: data.get("phone"),
+				}),
+			})
+				.then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+				.then(({ ok, body }) => {
+					submitBtn.disabled = false;
+					if (!ok) {
+						let message = "Something went wrong. Please try again.";
+						try {
+							message = JSON.parse(JSON.parse(body._server_messages)[0]).message || message;
+						} catch {
+							/* fall back to the generic message above */
+						}
+						statusEl.classList.add("error");
+						statusEl.textContent = message;
+						return;
+					}
+					form.reset();
+					statusEl.classList.add("ok");
+					statusEl.textContent = "Thanks -- our sales team will call you soon.";
+				})
+				.catch(() => {
+					submitBtn.disabled = false;
+					statusEl.classList.add("error");
+					statusEl.textContent = "Something went wrong. Please check your connection and try again.";
+				});
+		});
 	}
 
 	hideUnitPanel() {
@@ -764,11 +905,60 @@ class Explorer {
 		unitPanel.hidden = true;
 	}
 
+	// Phase 9b: a minimal top-down render of get_explorer_data()'s own
+	// sample_floor_plan -- computed server-side since Phase 0 (services/
+	// floorplan.py) but never actually drawn anywhere until now. Deliberately
+	// plain (rectangles + room labels, no doors/furniture): it's a
+	// procedurally generated placeholder layout, not a real architect plan
+	// (see floorplan.py's own docstring and the disclaimer this renders),
+	// and dressing it up further would overstate what it is.
+	showFloorPlan() {
+		const plan = this.data.sample_floor_plan;
+		if (!plan) return;
+		const scale = 40;
+		const pad = 20;
+		const svgWidth = plan.total_width_m * scale + pad * 2;
+		const svgHeight = plan.total_depth_m * scale + pad * 2;
+		const rooms = plan.rooms
+			.map(
+				(r) => `
+				<rect x="${r.x * scale + pad}" y="${r.y * scale + pad}" width="${r.w * scale}" height="${r.h * scale}"
+					fill="rgba(201, 163, 75, 0.12)" stroke="#c9a34b" stroke-width="1.5"></rect>
+				<text x="${(r.x + r.w / 2) * scale + pad}" y="${(r.y + r.h / 2) * scale + pad}"
+					text-anchor="middle" dominant-baseline="middle" fill="#e4c773" font-size="12">${r.room_type}</text>`
+			)
+			.join("");
+
+		document.getElementById("pe-explorer-floorplan-body").innerHTML = `
+			<h3>Sample Floor Plan</h3>
+			<svg viewBox="0 0 ${svgWidth} ${svgHeight}" role="img" aria-label="Sample floor plan layout">${rooms}</svg>
+			<p class="pe-explorer-floorplan-meta">${plan.total_area_sqft} sq ft total</p>
+			<p class="pe-explorer-floorplan-disclaimer">${plan.disclaimer}</p>
+		`;
+		document.getElementById("pe-explorer-floorplan-panel").hidden = false;
+	}
+
 	renderBreadcrumb() {
 		breadcrumbEl.innerHTML = this.breadcrumb
 			.filter(Boolean)
 			.map((b, i) => `<span data-i="${i}">${b}</span>`)
 			.join(" / ");
+		// Previously styled as clickable (underline + pointer cursor) with no
+		// handler actually attached -- only the root crumb (the project name)
+		// has anywhere meaningful to go back to, so that's the one wired up.
+		breadcrumbEl.querySelector('[data-i="0"]')?.addEventListener("click", () => this.resetView());
+	}
+
+	resetView() {
+		this.floorGroups.forEach((mesh) => {
+			if (mesh.userData.exploded) {
+				mesh.position.y = mesh.userData.baseY;
+				mesh.userData.exploded = false;
+			}
+		});
+		this.breadcrumb = [this.data.project.project_name];
+		this.renderBreadcrumb();
+		this.hideUnitPanel();
 	}
 
 	toggleWalk() {

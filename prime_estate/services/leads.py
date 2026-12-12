@@ -22,6 +22,7 @@ def submit_enquiry(
 	email: str | None = None,
 	preferred_date: str | None = None,
 	message: str | None = None,
+	unit_code: str | None = None,
 ) -> dict:
 	"""Guest-safe: creates a Site Visit request against a published project.
 	Returns only a bare confirmation -- never the created doc back to the
@@ -51,6 +52,15 @@ def submit_enquiry(
 	doc.scheduled_on = scheduled_on
 	if message:
 		doc.feedback = message.strip()[:2000]
+	if unit_code:
+		# Phase 9b: the Explorer's unit-panel CTA passes this along. A stale
+		# unit_code (deleted/deactivated unit, or one from a different
+		# project than the enquiry's own) is silently dropped rather than
+		# failing the whole enquiry -- same "guest gets a clean nothing"
+		# tolerance as get_unit()/get_contract_status() elsewhere.
+		unit_name = frappe.db.get_value("Property Unit", {"unit_code": unit_code, "active": 1}, "name")
+		if unit_name and frappe.db.get_value("Property Unit", unit_name, "project") == project:
+			doc.unit = unit_name
 	if frappe.db.exists("Lead Source Mapping", WEBSITE_LEAD_SOURCE):
 		doc.lead_source = WEBSITE_LEAD_SOURCE
 	doc.insert(ignore_permissions=True)

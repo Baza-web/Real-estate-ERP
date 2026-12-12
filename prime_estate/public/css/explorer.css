@@ -24,6 +24,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 0.75rem;
 	padding: 1rem 1.25rem;
 	background: linear-gradient(180deg, rgba(5, 5, 10, 0.85), transparent);
 	z-index: 5;
@@ -43,34 +44,24 @@
 
 .pe-explorer-lighting {
 	display: flex;
+	align-items: center;
 	gap: 0.4rem;
 	background: rgba(11, 11, 12, 0.6);
 	border: 1px solid rgba(201, 163, 75, 0.3);
 	border-radius: 999px;
-	padding: 0.2rem;
+	padding: 0.3rem 0.9rem;
 }
 
-.pe-explorer-lighting button,
 .pe-explorer-walk-btn {
 	background: transparent;
-	border: none;
 	color: #9b9a96;
 	font-size: 0.78rem;
 	padding: 0.35rem 0.8rem;
+	border: 1px solid rgba(201, 163, 75, 0.3);
 	border-radius: 999px;
 	cursor: pointer;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-}
-
-.pe-explorer-lighting button.active {
-	background: #c9a34b;
-	color: #0b0b0c;
-}
-
-.pe-explorer-walk-btn {
-	border: 1px solid rgba(201, 163, 75, 0.3);
-	border-radius: 999px;
 }
 
 .pe-explorer-walk-btn.active {
@@ -168,4 +159,214 @@
 
 .pe-explorer-loading.hidden {
 	display: none;
+}
+
+.pe-explorer-picker {
+	background: rgba(11, 11, 12, 0.6);
+	border: 1px solid rgba(201, 163, 75, 0.3);
+	border-radius: 999px;
+	color: #e4c773;
+	font-size: 0.78rem;
+	padding: 0.4rem 0.9rem;
+	max-width: 220px;
+}
+
+.pe-explorer-time-slider,
+#pe-explorer-time-slider {
+	width: 110px;
+	accent-color: #c9a34b;
+}
+
+.pe-explorer-legend {
+	position: absolute;
+	top: 4.5rem;
+	right: 1.25rem;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	background: rgba(11, 11, 12, 0.6);
+	border: 1px solid rgba(201, 163, 75, 0.25);
+	border-radius: 10px;
+	padding: 0.5rem 0.75rem;
+	font-size: 0.68rem;
+	color: #cfcdc7;
+	max-width: min(320px, 90vw);
+}
+
+.pe-explorer-legend span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	white-space: nowrap;
+}
+
+.pe-explorer-legend i {
+	display: inline-block;
+	width: 0.6rem;
+	height: 0.6rem;
+	border-radius: 50%;
+}
+
+.pe-explorer-touch-hint {
+	display: none;
+}
+
+.pe-explorer-floorplan-panel {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	width: min(560px, 92vw);
+	max-height: 86vh;
+	overflow-y: auto;
+	background: rgba(11, 11, 12, 0.96);
+	border: 1px solid rgba(201, 163, 75, 0.35);
+	border-radius: 12px;
+	padding: 1.5rem;
+	color: #f5f3ee;
+	z-index: 8;
+}
+
+.pe-explorer-floorplan-panel h3 {
+	color: #e4c773;
+	margin: 0 0 0.8rem;
+}
+
+.pe-explorer-floorplan-panel svg {
+	width: 100%;
+	height: auto;
+	background: rgba(255, 255, 255, 0.02);
+	border-radius: 6px;
+}
+
+.pe-explorer-floorplan-meta {
+	color: #e4c773;
+	font-size: 0.85rem;
+	margin: 0.8rem 0 0.2rem;
+}
+
+.pe-explorer-floorplan-disclaimer {
+	color: #9b9a96;
+	font-size: 0.72rem;
+	margin: 0;
+}
+
+.pe-explorer-enquiry-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-top: 0.4rem;
+}
+
+.pe-explorer-enquiry-form input {
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(201, 163, 75, 0.3);
+	border-radius: 6px;
+	color: #f5f3ee;
+	padding: 0.5rem 0.6rem;
+	font-size: 0.85rem;
+	min-height: 40px;
+}
+
+.pe-explorer-enquiry-form button {
+	background: #c9a34b;
+	border: none;
+	border-radius: 999px;
+	color: #0b0b0c;
+	font-size: 0.8rem;
+	font-weight: 600;
+	padding: 0.5rem 1rem;
+	cursor: pointer;
+	min-height: 40px;
+}
+
+.pe-explorer-enquiry-form button:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.pe-explorer-form-status {
+	margin: 0;
+	font-size: 0.78rem;
+	min-height: 1.1rem;
+}
+
+.pe-explorer-form-status.ok {
+	color: #c9a34b;
+}
+
+.pe-explorer-form-status.error {
+	color: #e4847a;
+}
+
+/* Walk mode relies on PointerLockControls, which doesn't work with touch
+   input at all -- the button is simply unreachable on a touchscreen rather
+   than offering a control that would silently do nothing. */
+@media (pointer: coarse) {
+	#pe-explorer-walk {
+		display: none;
+	}
+
+	.pe-explorer-touch-hint {
+		display: block;
+		position: absolute;
+		left: 50%;
+		bottom: 1.5rem;
+		transform: translateX(-50%);
+		z-index: 5;
+		color: #e4c773;
+		font-size: 0.75rem;
+		background: rgba(11, 11, 12, 0.6);
+		border: 1px solid rgba(201, 163, 75, 0.3);
+		border-radius: 999px;
+		padding: 0.4rem 1rem;
+		animation: pe-explorer-hint-fade 6s forwards;
+		pointer-events: none;
+	}
+}
+
+@keyframes pe-explorer-hint-fade {
+	0% { opacity: 0; }
+	15% { opacity: 1; }
+	80% { opacity: 1; }
+	100% { opacity: 0; }
+}
+
+@media screen and (max-width: 480px) {
+	.pe-explorer-topbar {
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		padding: 0.75rem 0.85rem;
+	}
+
+	.pe-explorer-picker {
+		max-width: none;
+		flex: 1 1 100%;
+		order: 3;
+	}
+
+	.pe-explorer-legend {
+		/* The topbar wraps to 3 rows at this width (back link+slider, floor
+		   plan button, floor/unit picker) -- push the legend below all of it
+		   instead of the fixed desktop offset, and keep it near the top
+		   rather than the bottom, where it would collide with the touch
+		   gesture hint below. */
+		top: 11rem;
+		right: 0.75rem;
+		max-width: 70vw;
+		font-size: 0.62rem;
+	}
+
+	.pe-explorer-breadcrumb {
+		top: auto;
+		bottom: 5.5rem;
+		left: 0.75rem;
+	}
+
+	.pe-explorer-unit-panel {
+		left: 0.75rem;
+		right: 0.75rem;
+		width: auto;
+	}
 }
