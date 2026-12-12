@@ -1,0 +1,77 @@
+{
+ "doctype": "DocType",
+ "name": "Project Product",
+ "module": "Development",
+ "custom": 0,
+ "istable": 0,
+ "autoname": "format:{project}-{product_code}",
+ "engine": "InnoDB",
+ "title_field": "product_name",
+ "field_order": [
+  "project", "product_name", "product_code", "category",
+  "section_break_layout", "bedrooms", "bathrooms", "balconies", "has_maids_room", "parking_slots",
+  "section_break_size", "carpet_area_min_sqft", "carpet_area_max_sqft", "column_break_size",
+  "internal_area_min_sqft", "internal_area_max_sqft", "super_area_min_sqft", "super_area_max_sqft",
+  "plot_extent_perches",
+  "section_break_stock", "price_from", "price_to", "column_break_stock", "total_units", "available_units",
+  "section_break_design", "floor_plan_image", "floor_plan_svg", "glb_model", "tour_360_url",
+  "specifications", "finish_options",
+  "section_break_selling", "marketing_description", "marketing_description_si", "marketing_description_ta",
+  "ideal_buyer", "payment_plan_examples"
+ ],
+ "fields": [
+  {"fieldname": "project", "fieldtype": "Link", "label": "Project", "options": "Development Project", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "product_name", "fieldtype": "Data", "label": "Product Name", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "product_code", "fieldtype": "Data", "label": "Product Code", "reqd": 1},
+  {"fieldname": "category", "fieldtype": "Select", "label": "Category", "options": "Apartment\nPlot\nHouse\nCommercial", "reqd": 1, "in_list_view": 1},
+
+  {"fieldname": "section_break_layout", "fieldtype": "Section Break", "label": "Layout"},
+  {"fieldname": "bedrooms", "fieldtype": "Int", "label": "Bedrooms"},
+  {"fieldname": "bathrooms", "fieldtype": "Int", "label": "Bathrooms"},
+  {"fieldname": "balconies", "fieldtype": "Int", "label": "Balconies"},
+  {"fieldname": "has_maids_room", "fieldtype": "Check", "label": "Maid's Room"},
+  {"fieldname": "parking_slots", "fieldtype": "Int", "label": "Parking Slots"},
+
+  {"fieldname": "section_break_size", "fieldtype": "Section Break", "label": "Size"},
+  {"fieldname": "carpet_area_min_sqft", "fieldtype": "Float", "label": "Carpet Area Min (sq ft)"},
+  {"fieldname": "carpet_area_max_sqft", "fieldtype": "Float", "label": "Carpet Area Max (sq ft)"},
+  {"fieldname": "column_break_size", "fieldtype": "Column Break"},
+  {"fieldname": "internal_area_min_sqft", "fieldtype": "Float", "label": "Internal Area Min (sq ft)"},
+  {"fieldname": "internal_area_max_sqft", "fieldtype": "Float", "label": "Internal Area Max (sq ft)"},
+  {"fieldname": "super_area_min_sqft", "fieldtype": "Float", "label": "Super Area Min (sq ft)"},
+  {"fieldname": "super_area_max_sqft", "fieldtype": "Float", "label": "Super Area Max (sq ft)"},
+  {"fieldname": "plot_extent_perches", "fieldtype": "Float", "label": "Plot Extent (perches)"},
+
+  {"fieldname": "section_break_stock", "fieldtype": "Section Break", "label": "Live Stock (computed from Property Unit)"},
+  {"fieldname": "price_from", "fieldtype": "Currency", "label": "Price From", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "price_to", "fieldtype": "Currency", "label": "Price To", "read_only": 1},
+  {"fieldname": "column_break_stock", "fieldtype": "Column Break"},
+  {"fieldname": "total_units", "fieldtype": "Int", "label": "Total Units", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "available_units", "fieldtype": "Int", "label": "Available Units", "read_only": 1, "in_list_view": 1},
+
+  {"fieldname": "section_break_design", "fieldtype": "Section Break", "label": "Design"},
+  {"fieldname": "floor_plan_image", "fieldtype": "Attach Image", "label": "Floor Plan Image"},
+  {"fieldname": "floor_plan_svg", "fieldtype": "Attach", "label": "Floor Plan SVG"},
+  {"fieldname": "glb_model", "fieldtype": "Attach", "label": "3D Model (GLB)"},
+  {"fieldname": "tour_360_url", "fieldtype": "Data", "label": "360 Tour URL"},
+  {"fieldname": "specifications", "fieldtype": "Text Editor", "label": "Specifications"},
+  {"fieldname": "finish_options", "fieldtype": "Table", "label": "Finish / Upgrade Options", "options": "Project Product Finish Option"},
+
+  {"fieldname": "section_break_selling", "fieldtype": "Section Break", "label": "Selling"},
+  {"fieldname": "marketing_description", "fieldtype": "Text Editor", "label": "Marketing Description (EN)"},
+  {"fieldname": "marketing_description_si", "fieldtype": "Text Editor", "label": "Marketing Description (SI)"},
+  {"fieldname": "marketing_description_ta", "fieldtype": "Text Editor", "label": "Marketing Description (TA)"},
+  {"fieldname": "ideal_buyer", "fieldtype": "Small Text", "label": "Ideal Buyer"},
+  {"fieldname": "payment_plan_examples", "fieldtype": "Small Text", "label": "Payment Plan Examples"}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "export": 1, "report": 1},
+  {"role": "Sales Manager", "read": 1, "write": 1, "create": 1, "export": 1, "report": 1},
+  {"role": "Sales User", "read": 1, "report": 1},
+  {"role": "Creative", "read": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}

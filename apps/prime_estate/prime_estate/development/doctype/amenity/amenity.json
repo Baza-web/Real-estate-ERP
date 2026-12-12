@@ -1,0 +1,24 @@
+{
+ "doctype": "DocType",
+ "name": "Amenity",
+ "module": "Development",
+ "custom": 0,
+ "istable": 0,
+ "autoname": "field:amenity_name",
+ "engine": "InnoDB",
+ "field_order": ["amenity_name", "icon", "description"],
+ "fields": [
+  {"fieldname": "amenity_name", "fieldtype": "Data", "label": "Amenity", "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "icon", "fieldtype": "Data", "label": "Icon", "description": "Icon class or emoji used on the website/Explorer", "in_list_view": 1},
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "Default Description"}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "export": 1, "report": 1},
+  {"role": "Marketing Manager", "read": 1, "write": 1, "create": 1, "export": 1, "report": 1},
+  {"role": "Creative", "read": 1}
+ ],
+ "sort_field": "amenity_name",
+ "sort_order": "ASC",
+ "links": [],
+ "states": []
+}

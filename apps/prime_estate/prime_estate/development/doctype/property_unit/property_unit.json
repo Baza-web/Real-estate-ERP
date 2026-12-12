@@ -1,0 +1,27 @@
+{
+ "doctype": "DocType",
+ "name": "Property Unit",
+ "module": "Development",
+ "custom": 0,
+ "istable": 0,
+ "description": "Deliberately minimal Phase 0 stand-in — see Risk R1 in docs/PHASE_0_PLAN.md. Phase 1 extends this with building/floor, areas, GeoJSON, the full status machine and atomic-hold concurrency; it does not replace it.",
+ "autoname": "field:unit_code",
+ "engine": "InnoDB",
+ "field_order": ["project", "project_product", "unit_code", "status", "list_price"],
+ "fields": [
+  {"fieldname": "project", "fieldtype": "Link", "label": "Project", "options": "Development Project", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "project_product", "fieldtype": "Link", "label": "Project Product", "options": "Project Product", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "unit_code", "fieldtype": "Data", "label": "Unit Code", "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Available\nHeld\nReserved\nBooked\nAgreement Signed\nRegistered\nHanded Over\nBlocked\nCancelled", "default": "Available", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "list_price", "fieldtype": "Currency", "label": "List Price", "reqd": 1, "in_list_view": 1}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "export": 1, "report": 1},
+  {"role": "Sales Manager", "read": 1, "write": 1, "create": 1, "export": 1, "report": 1},
+  {"role": "Sales User", "read": 1, "report": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}

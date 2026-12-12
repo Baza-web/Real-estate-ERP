@@ -1,0 +1,112 @@
+{
+ "doctype": "DocType",
+ "name": "Development Project",
+ "module": "Development",
+ "custom": 0,
+ "istable": 0,
+ "autoname": "field:slug",
+ "engine": "InnoDB",
+ "title_field": "project_name",
+ "track_changes": 1,
+ "field_order": [
+  "project_name", "slug", "erpnext_project", "company", "brand", "project_type", "status",
+  "column_break_identity", "launch_date", "expected_completion", "tagline",
+  "section_break_descriptions", "short_description", "short_description_si", "short_description_ta",
+  "long_description", "long_description_si", "long_description_ta",
+
+  "section_break_location", "address", "district", "city", "column_break_location",
+  "gps_latitude", "gps_longitude", "map_polygon", "why_this_location", "location_highlights",
+
+  "section_break_facts", "land_extent_perches", "num_buildings", "num_floors", "column_break_facts",
+  "developer", "architect", "contractor", "boi_status", "uda_status",
+
+  "section_break_commercials", "price_from", "price_to", "column_break_commercials",
+  "payment_plans_offered", "bank_partners", "foreign_buyer_eligible", "foreign_buyer_notes",
+
+  "section_break_amenities", "amenities",
+  "section_break_selling", "selling_points",
+  "section_break_documents", "documents_list", "faqs", "video_links",
+
+  "section_break_seo", "published", "meta_title", "meta_description", "og_image", "route"
+ ],
+ "fields": [
+  {"fieldname": "project_name", "fieldtype": "Data", "label": "Project Name", "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "slug", "fieldtype": "Data", "label": "Slug", "reqd": 1, "unique": 1, "description": "Used in the public URL /projects/<slug>"},
+  {"fieldname": "erpnext_project", "fieldtype": "Link", "label": "ERPNext Project", "options": "Project", "unique": 1, "read_only": 1, "description": "Created automatically on insert; carries scheduling/tasks."},
+  {"fieldname": "company", "fieldtype": "Link", "label": "Company", "options": "Company", "reqd": 1},
+  {"fieldname": "brand", "fieldtype": "Data", "label": "Brand", "description": "Plain text until Creative Brand ships in Phase 3b (Risk R3)."},
+  {"fieldname": "project_type", "fieldtype": "Select", "label": "Project Type", "options": "Apartment\nLand\nHousing\nVilla\nMixed\nCommercial", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Upcoming\nPre-launch\nLaunched\nUnder Construction\nCompleted\nSold Out", "default": "Upcoming", "in_list_view": 1},
+  {"fieldname": "column_break_identity", "fieldtype": "Column Break"},
+  {"fieldname": "launch_date", "fieldtype": "Date", "label": "Launch Date"},
+  {"fieldname": "expected_completion", "fieldtype": "Date", "label": "Expected Completion"},
+  {"fieldname": "tagline", "fieldtype": "Data", "label": "Tagline"},
+
+  {"fieldname": "section_break_descriptions", "fieldtype": "Section Break", "label": "Descriptions"},
+  {"fieldname": "short_description", "fieldtype": "Small Text", "label": "Short Description (EN)"},
+  {"fieldname": "short_description_si", "fieldtype": "Small Text", "label": "Short Description (SI)"},
+  {"fieldname": "short_description_ta", "fieldtype": "Small Text", "label": "Short Description (TA)"},
+  {"fieldname": "long_description", "fieldtype": "Text Editor", "label": "Long Description (EN)"},
+  {"fieldname": "long_description_si", "fieldtype": "Text Editor", "label": "Long Description (SI)"},
+  {"fieldname": "long_description_ta", "fieldtype": "Text Editor", "label": "Long Description (TA)"},
+
+  {"fieldname": "section_break_location", "fieldtype": "Section Break", "label": "Location"},
+  {"fieldname": "address", "fieldtype": "Small Text", "label": "Address"},
+  {"fieldname": "district", "fieldtype": "Data", "label": "District"},
+  {"fieldname": "city", "fieldtype": "Data", "label": "City"},
+  {"fieldname": "column_break_location", "fieldtype": "Column Break"},
+  {"fieldname": "gps_latitude", "fieldtype": "Float", "label": "GPS Latitude", "precision": "6"},
+  {"fieldname": "gps_longitude", "fieldtype": "Float", "label": "GPS Longitude", "precision": "6"},
+  {"fieldname": "map_polygon", "fieldtype": "JSON", "label": "Site Boundary (GeoJSON)"},
+  {"fieldname": "why_this_location", "fieldtype": "Text", "label": "Why This Location"},
+  {"fieldname": "location_highlights", "fieldtype": "Table", "label": "Distances To Key Places", "options": "Project Location Highlight"},
+
+  {"fieldname": "section_break_facts", "fieldtype": "Section Break", "label": "Facts"},
+  {"fieldname": "land_extent_perches", "fieldtype": "Float", "label": "Land Extent (perches)"},
+  {"fieldname": "num_buildings", "fieldtype": "Int", "label": "Number Of Buildings"},
+  {"fieldname": "num_floors", "fieldtype": "Int", "label": "Number Of Floors"},
+  {"fieldname": "column_break_facts", "fieldtype": "Column Break"},
+  {"fieldname": "developer", "fieldtype": "Data", "label": "Developer"},
+  {"fieldname": "architect", "fieldtype": "Data", "label": "Architect"},
+  {"fieldname": "contractor", "fieldtype": "Data", "label": "Contractor"},
+  {"fieldname": "boi_status", "fieldtype": "Select", "label": "BOI Status", "options": "Not Applicable\nApplied\nApproved", "default": "Not Applicable"},
+  {"fieldname": "uda_status", "fieldtype": "Select", "label": "UDA Status", "options": "Not Applicable\nApplied\nApproved", "default": "Not Applicable"},
+
+  {"fieldname": "section_break_commercials", "fieldtype": "Section Break", "label": "Commercials"},
+  {"fieldname": "price_from", "fieldtype": "Currency", "label": "Price From", "read_only": 1, "in_list_view": 1, "description": "Computed from the cheapest available unit across all Project Products. Never set by hand."},
+  {"fieldname": "price_to", "fieldtype": "Currency", "label": "Price To", "read_only": 1},
+  {"fieldname": "column_break_commercials", "fieldtype": "Column Break"},
+  {"fieldname": "payment_plans_offered", "fieldtype": "Small Text", "label": "Payment Plans Offered"},
+  {"fieldname": "bank_partners", "fieldtype": "Small Text", "label": "Bank Partners"},
+  {"fieldname": "foreign_buyer_eligible", "fieldtype": "Check", "label": "Foreign Buyer Eligible"},
+  {"fieldname": "foreign_buyer_notes", "fieldtype": "Small Text", "label": "Foreign Buyer Notes"},
+
+  {"fieldname": "section_break_amenities", "fieldtype": "Section Break", "label": "Amenities"},
+  {"fieldname": "amenities", "fieldtype": "Table", "options": "Project Amenity"},
+
+  {"fieldname": "section_break_selling", "fieldtype": "Section Break", "label": "Selling Points"},
+  {"fieldname": "selling_points", "fieldtype": "Table", "options": "Project Selling Point"},
+
+  {"fieldname": "section_break_documents", "fieldtype": "Section Break", "label": "Documents, FAQs & Videos"},
+  {"fieldname": "documents_list", "fieldtype": "Table", "label": "Documents", "options": "Project Document"},
+  {"fieldname": "faqs", "fieldtype": "Table", "label": "FAQs", "options": "Project FAQ"},
+  {"fieldname": "video_links", "fieldtype": "Table", "label": "Video Links", "options": "Project Video Link"},
+
+  {"fieldname": "section_break_seo", "fieldtype": "Section Break", "label": "Website & SEO"},
+  {"fieldname": "published", "fieldtype": "Check", "label": "Published"},
+  {"fieldname": "meta_title", "fieldtype": "Data", "label": "Meta Title"},
+  {"fieldname": "meta_description", "fieldtype": "Small Text", "label": "Meta Description"},
+  {"fieldname": "og_image", "fieldtype": "Attach Image", "label": "OG Image"},
+  {"fieldname": "route", "fieldtype": "Data", "label": "Route", "read_only": 1}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "export": 1, "report": 1},
+  {"role": "Projects Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "export": 1, "report": 1},
+  {"role": "Marketing Manager", "read": 1, "write": 1, "create": 1, "export": 1, "report": 1},
+  {"role": "Creative", "read": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "states": []
+}
