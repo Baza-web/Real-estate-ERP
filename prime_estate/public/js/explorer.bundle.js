@@ -231,6 +231,7 @@ class Explorer {
 		this.floorGroups = [];
 		this.plotMeshes = [];
 		this.openUnitCode = null;
+		this.openContractName = null;
 
 		this.scene = new THREE.Scene();
 		this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -365,8 +366,16 @@ class Explorer {
 		});
 
 		if (this.openUnitCode) {
-			fetchJSON("prime_estate.services.explorer.get_unit", { unit_code: this.openUnitCode })
-				.then((u) => this.showUnit(u))
+			const openContractName = this.openContractName;
+			Promise.all([
+				fetchJSON("prime_estate.services.explorer.get_unit", { unit_code: this.openUnitCode }),
+				openContractName
+					? fetchJSON("prime_estate.services.unit_qr.get_contract_status", { contract: openContractName }).catch(
+							() => null
+						)
+					: Promise.resolve(null),
+			])
+				.then(([u, contract]) => this.showUnit(u, contract))
 				.catch(() => {});
 		}
 	}
@@ -713,10 +722,17 @@ class Explorer {
 		}
 	}
 
-	showUnit(unit) {
+	showUnit(unit, contractStatus) {
 		this.openUnitCode = unit.unit_code;
+		// Only ever set from a Phase 6d QR code's own `?contract=` param (read once
+		// in main(), then re-fetched alongside every live-refresh in
+		// applyLiveUpdate()) -- a plain plot/floor click always calls this with one
+		// argument, which clears any previously-open contract rather than leaving a
+		// stale one attached to a different unit.
+		this.openContractName = contractStatus === undefined ? null : contractStatus ? contractStatus.contract : null;
 		unitPanel.hidden = false;
 		const price = unit.list_price ? `LKR ${Number(unit.list_price).toLocaleString()}` : "Price on request";
+		const money = (n) => `LKR ${Number(n).toLocaleString()}`;
 		unitBody.innerHTML = `
 			<h3>${unit.unit_code}</h3>
 			<span class="status-pill" style="background:#${(STATUS_COLORS[unit.status] || 0x888888).toString(16)};color:#0b0b0c;">${unit.status}</span>
@@ -727,11 +743,24 @@ class Explorer {
 			${unit.view_tags ? `<div class="row"><span>View</span><span>${unit.view_tags}</span></div>` : ""}
 			${unit.floor_no !== null && unit.floor_no !== undefined ? `<div class="row"><span>Floor</span><span>${unit.floor_no}</span></div>` : ""}
 			${unit.sun_exposure ? `<div class="row" title="${unit.sun_exposure.disclaimer}"><span>Sun Exposure</span><span>${unit.sun_exposure.seasons.equinox.exposure}</span></div>` : ""}
+			${
+				contractStatus
+					? `
+			<h4>Your Contract</h4>
+			<div class="row"><span>Agreed Price</span><span>${money(contractStatus.agreed_price)}</span></div>
+			<div class="row"><span>Paid to Date</span><span>${money(contractStatus.paid_to_date)}</span></div>
+			<div class="row"><span>Next Due</span><span>${
+				contractStatus.next_due_date ? `${contractStatus.next_due_date} &middot; ${money(contractStatus.next_due_amount)}` : "Fully paid"
+			}</span></div>
+			`
+					: ""
+			}
 		`;
 	}
 
 	hideUnitPanel() {
 		this.openUnitCode = null;
+		this.openContractName = null;
 		unitPanel.hidden = true;
 	}
 
@@ -854,7 +883,29 @@ async function main() {
 		renderFallback(data);
 		return;
 	}
-	window.__peExplorer = new Explorer(data, version);
+	const explorer = new Explorer(data, version);
+	window.__peExplorer = explorer;
+
+	// Phase 6d's QR codes link here with `?unit=<unit_code>` (plus
+	// `&contract=<name>` once the unit has a submitted Sale Contract) -- open
+	// straight to that unit's panel rather than leaving the scan land on a
+	// bare, unopened explorer. Both endpoints are guest-safe and already
+	// return a clean "nothing to show" shape (get_unit throws 404,
+	// get_contract_status returns null) for a stale/bad param, so a scan of
+	// an old QR just shows the explorer with nothing extra, never an error.
+	const params = new URLSearchParams(window.location.search);
+	const unitCode = params.get("unit");
+	if (unitCode) {
+		const contractName = params.get("contract");
+		Promise.all([
+			fetchJSON("prime_estate.services.explorer.get_unit", { unit_code: unitCode }),
+			contractName
+				? fetchJSON("prime_estate.services.unit_qr.get_contract_status", { contract: contractName }).catch(() => null)
+				: Promise.resolve(null),
+		])
+			.then(([unit, contract]) => explorer.showUnit(unit, contract))
+			.catch((err) => console.error(err));
+	}
 }
 
 main().catch((err) => {
