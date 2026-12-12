@@ -8,27 +8,48 @@
 	<script src="/assets/prime_estate/js/site.js" defer></script>
 </head>
 <body class="pe-page">
-	<nav class="pe-nav">
-		<a class="pe-brand" href="/projects"><span class="pe-brand-mark">RF</span> Reality Flow</a>
-		<button class="pe-nav-toggle" type="button" aria-label="Toggle menu">&#9776;</button>
-		<div class="pe-nav-links">
-			<a href="/projects">Projects</a>
-			<a href="/my-units">My Units</a>
-		</div>
-	</nav>
+	{% include "templates/includes/nav.html" %}
 
 	<header class="pe-hero">
 		<h1>Our <span class="pe-gradient-text">Projects</span></h1>
 		<p>Land, houses and condominium apartments across Sri Lanka, on instalment plans built for local, diaspora and foreign buyers.</p>
 	</header>
 
+	{% if project_types %}
+	<form class="pe-filters" method="get" action="/projects">
+		<label class="pe-filter-field">
+			<span>Type</span>
+			<select name="type" onchange="this.form.submit()">
+				<option value="">All types</option>
+				{% for t in project_types %}
+				<option value="{{ t }}" {% if t == selected_type %}selected{% endif %}>{{ t }}</option>
+				{% endfor %}
+			</select>
+		</label>
+		{% if cities %}
+		<label class="pe-filter-field">
+			<span>City</span>
+			<select name="city" onchange="this.form.submit()">
+				<option value="">All cities</option>
+				{% for c in cities %}
+				<option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+				{% endfor %}
+			</select>
+		</label>
+		{% endif %}
+		{% if selected_type or selected_city %}
+		<a class="pe-filter-clear" href="/projects">Clear filters</a>
+		{% endif %}
+	</form>
+	{% endif %}
+
 	<main class="pe-grid">
 		{% for p in projects %}
-		<a class="pe-card pe-reveal" href="/projects/{{ p.name }}" style="text-decoration:none;">
+		<a class="pe-card pe-reveal" href="/projects/{{ p.name }}">
 			{% if p.hero_image %}
-			<img src="{{ p.hero_image }}" alt="{{ p.project_name }}">
+			<img src="{{ p.hero_image }}" alt="{{ p.project_name }}" loading="lazy">
 			{% else %}
-			<img src="/assets/prime_estate/images/placeholder-hero.svg" alt="{{ p.project_name }}">
+			<img src="/assets/prime_estate/images/placeholder-hero.svg" alt="{{ p.project_name }}" loading="lazy">
 			{% endif %}
 			<div class="pe-card-body">
 				<span class="pe-tag">{{ p.project_type }} &middot; {{ p.status }}</span>
@@ -43,7 +64,13 @@
 			</div>
 		</a>
 		{% else %}
-		<p class="pe-meta">No published projects yet.</p>
+		<p class="pe-meta">
+			{% if selected_type or selected_city %}
+			No published projects match this filter. <a href="/projects">Clear filters</a> to see all projects.
+			{% else %}
+			No published projects yet.
+			{% endif %}
+		</p>
 		{% endfor %}
 	</main>
 
@@ -55,34 +82,6 @@
 		</div>
 	</section>
 
-	<footer class="pe-footer">
-		<div class="pe-footer-grid">
-			<div>
-				<h4>Reality Flow</h4>
-				<p>Land, houses and condominium apartments across Sri Lanka, sold on instalment plans built for local, diaspora and foreign buyers.</p>
-			</div>
-			<div>
-				<h4>Explore</h4>
-				<ul class="pe-footer-links">
-					<li><a href="/projects">All Projects</a></li>
-					<li><a href="/my-units">My Units</a></li>
-				</ul>
-			</div>
-			<div>
-				<h4>Buyers</h4>
-				<ul class="pe-footer-links">
-					<li><a href="/my-units">Payment Schedules</a></li>
-					<li><a href="/login">Buyer Login</a></li>
-				</ul>
-			</div>
-			<div>
-				<h4>Legal</h4>
-				<ul class="pe-footer-links">
-					<li><a href="#">Artist's Impressions Notice</a></li>
-				</ul>
-			</div>
-		</div>
-		<div class="pe-footer-bottom">&copy; Reality Flow</div>
-	</footer>
+	{% include "templates/includes/footer.html" %}
 </body>
 </html>

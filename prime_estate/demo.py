@@ -257,6 +257,13 @@ def _ensure_amenities():
 
 
 def _attach_amenities(project, amenities, count=5):
+	# _new_project() is idempotent (returns the existing doc on a re-run), but this
+	# wasn't -- every re-run of setup() kept appending another `count` amenities to
+	# an already-populated project, so a project's amenities child table grew without
+	# bound across repeated `bench execute prime_estate.demo.setup` runs. Guard it the
+	# same way: a project that already has amenities attached is left alone.
+	if project.amenities:
+		return
 	chosen = random.sample(amenities, min(count, len(amenities)))
 	for amenity in chosen:
 		project.append("amenities", {"amenity": amenity.name})
@@ -789,6 +796,7 @@ def _create_lead_source_demo_data():
 		("Property Portal", "ikman.lk / lamudi.lk listings."),
 		("Walk-in", "Visited the site office without a prior enquiry."),
 		("Referral", "Referred in by an existing buyer."),
+		("Website", "Phase 9a: the public /projects/<slug> enquiry form (services/leads.py)."),
 	):
 		if frappe.db.exists("Lead Source Mapping", source):
 			continue
